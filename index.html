@@ -211,6 +211,197 @@
       background: rgba(0,0,0,0.82); color: #fff; padding: 10px 18px;
       border-radius: 12px; font-size: 13px; z-index: 9999; display: none; text-align: center; max-width: 82%;
     }
+
+    /* ================= 全页面悬浮互动桌宠 + 长按等级进度面板 ================= */
+    #floatingPet {
+      position: fixed;
+      right: 14px;
+      bottom: 82px;
+      width: 90px;
+      height: 90px;
+      z-index: 1500;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #floatingPet:active { cursor: grabbing; }
+    #floatingPetImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+      animation: petIdleShake 2.6s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes petIdleShake {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-3deg); }
+      50% { transform: translateY(0) rotate(2.5deg); }
+      75% { transform: translateY(-2px) rotate(-2deg); }
+    }
+    #floatingPetImg.poked {
+      animation: petPokeJump 0.55s ease;
+    }
+    @keyframes petPokeJump {
+      0% { transform: scale(1) rotate(0deg); }
+      20% { transform: scale(1.22, 0.84) translateY(4px); }
+      45% { transform: scale(0.9, 1.16) translateY(-16px) rotate(-8deg); }
+      70% { transform: scale(1.06, 0.94) translateY(-6px) rotate(8deg); }
+      100% { transform: scale(1) translateY(0) rotate(0deg); }
+    }
+    #petSpeechBubble {
+      position: absolute;
+      bottom: 94px;
+      right: 0;
+      background: rgba(255, 255, 255, 0.97);
+      color: #ff5e7e;
+      border: 1.5px solid #ffd1dc;
+      padding: 6px 11px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(255, 94, 126, 0.2);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+    }
+    #petSpeechBubble.show { opacity: 1; transform: translateY(0); }
+
+    .pet-heart {
+      position: fixed;
+      font-size: 16px;
+      pointer-events: none;
+      z-index: 1505;
+      animation: floatHeart 0.9s ease-out forwards;
+    }
+    @keyframes floatHeart {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-44px) scale(1.35); }
+    }
+
+    /* 长按桌宠弹出的等级进度条与换装卡片 */
+    #petLevelPanelMask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 1600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .pet-level-card {
+      background: #fff;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+      animation: popScale 0.22s ease-out;
+    }
+    @keyframes popScale {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .pl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .pl-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .pl-progress-wrap {
+      background: #f5f6f8;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .pl-progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+    .pl-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #e4e7ec;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .pl-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+    .pl-next-tip {
+      font-size: 12px;
+      color: #ff5e7e;
+      font-weight: 600;
+    }
+    .pl-wardrobe-title {
+      font-size: 12px;
+      color: #666;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .pl-wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .pl-skin-item {
+      border: 1.5px solid #eee;
+      border-radius: 12px;
+      padding: 6px 2px;
+      text-align: center;
+      cursor: pointer;
+      background: #fff;
+      position: relative;
+      transition: 0.15s;
+    }
+    .pl-skin-item.active {
+      border-color: #ff5e7e;
+      background: #fff0f3;
+    }
+    .pl-skin-item.locked {
+      opacity: 0.48;
+      background: #f4f4f4;
+      cursor: not-allowed;
+    }
+    .pl-skin-item img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 3px;
+    }
+    .pl-skin-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: #333;
+      line-height: 1.2;
+    }
+    .pl-lock-tag {
+      font-size: 9px;
+      color: #888;
+      margin-top: 2px;
+    }
   </style>
 </head>
 <body>
@@ -333,6 +524,34 @@
     </div>
   </div>
 
+  <!-- 全页面悬浮互动桌宠 -->
+  <div id="floatingPet">
+    <div id="petSpeechBubble"></div>
+    <img id="floatingPetImg" src="./images/pet_green.PNG" alt="专属桌宠" />
+  </div>
+
+  <!-- 长按桌宠弹出的会员等级进度条 & 形象切换卡片 -->
+  <div id="petLevelPanelMask" onclick="if(event.target===this) closePetLevelPanel()">
+    <div class="pet-level-card">
+      <div class="pl-header">
+        <span class="pl-badge" id="plCurrentBadge">Lv.1 翠叶见习宠</span>
+        <span style="font-size:18px;color:#999;cursor:pointer;padding:0 4px;" onclick="closePetLevelPanel()">✕</span>
+      </div>
+      <div class="pl-progress-wrap">
+        <div class="pl-progress-top">
+          <span id="plOrderCountText">累计干饭：0 单</span>
+          <span id="plPercentText">0%</span>
+        </div>
+        <div class="pl-bar-bg">
+          <div class="pl-bar-fill" id="plBarFill" style="width:0%;background:#10b981;"></div>
+        </div>
+        <div class="pl-next-tip" id="plNextTip">还差 3 单即可升到 Lv.2 碧海蔚蓝宠！</div>
+      </div>
+      <div class="pl-wardrobe-title">👗 已解锁形象切换（高等级可随时换回低等级模样）：</div>
+      <div class="pl-wardrobe-grid" id="plWardrobeGrid"></div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -343,14 +562,11 @@
     let currentRoom = localStorage.getItem("love_room_id") || "";
     let currentRole = localStorage.getItem("love_role") || "customer";
     let menuList = [];
-    let cart = []; // [{ key, dishId, name, emoji, specText, count }]
+    let cart = [];
     let activeCat = "";
 
-    // 当前正在选规格的菜品与选项状态
     let currentSpecDish = null;
-    let currentSpecSelection = {}; // { groupIdx: [selectedOptionStrings] }
-
-    // 菜单管理页的规格组配置状态
+    let currentSpecSelection = {};
     let builderGroups = [];
 
     const SPEC_TEMPLATES = {
@@ -373,7 +589,6 @@
       setTimeout(() => t.style.display = "none", 2200);
     }
 
-    // 把 description 字段安全拆分为：展示描述 + 规格数组
     function parseDishMeta(rawDesc) {
       if (!rawDesc) return { desc: "", specs: [] };
       const marker = "||SPECS||";
@@ -543,14 +758,12 @@
       renderMenu();
     }
 
-    /* 美团风格选规格弹窗逻辑 */
     function openSpecModal(dishId) {
       const dish = menuList.find(m => m.id === dishId);
       if (!dish) return;
       currentSpecDish = dish;
       currentSpecSelection = {};
 
-      // 默认选中每组第一个选项
       dish.specs.forEach((grp, gIdx) => {
         if (grp.options && grp.options.length > 0) {
           currentSpecSelection[gIdx] = [grp.options[0]];
@@ -743,19 +956,24 @@
       renderMenu();
       showToast("🎉 下单成功！已实时通知大厨~");
       switchTab("orders");
+      loadOrders();
     }
 
     async function loadOrders() {
       const { data, error } = await db.from('orders').select('*').eq('room_id', currentRoom).order('id', { ascending: false });
       if (error) return;
 
+      const list = data || [];
+      // 同步更新小桌宠的累计单数与会员等级进度
+      syncPetWithOrders(list.length);
+
       const container = document.getElementById("orderList");
-      if (!data || data.length === 0) {
+      if (list.length === 0) {
         container.innerHTML = `<div style="text-align:center;color:#999;padding:60px 20px;">还没有点餐记录，快去选几个爱吃的菜吧~ 🍽️</div>`;
         return;
       }
 
-      container.innerHTML = data.map(o => {
+      container.innerHTML = list.map(o => {
         let badgeClass = "status-pending";
         if (o.status === "制作中") badgeClass = "status-cooking";
         if (o.status === "已完成") badgeClass = "status-done";
@@ -796,7 +1014,6 @@
       loadOrders();
     }
 
-    /* 菜单管理：自定义规格配置器逻辑 */
     function renderSpecBuilder() {
       const box = document.getElementById("specBuilderContainer");
       if (builderGroups.length === 0) {
@@ -853,7 +1070,6 @@
       const desc = document.getElementById("newDesc").value.trim() || "独家定制";
       if (!name) return showToast("请输入菜品名称~");
 
-      // 解析自定义规格组
       const parsedSpecs = [];
       for (const g of builderGroups) {
         const t = (g.title || "").trim();
@@ -905,7 +1121,221 @@
       });
     }
 
-    // 初始化规格配置器并自动登录
+    /* ================= 悬浮互动桌宠 + 会员等级与向下换装逻辑 ================= */
+    // 绿 -> 蓝 -> 紫 -> 橙 -> 红（对应重命名后的大写 .PNG 文件）
+    const PET_LEVELS = [
+      { level: 1, short: "翠叶", title: "Lv.1 翠叶见习宠", minOrders: 0,  color: "#10b981", img: "./images/pet_green.PNG" },
+      { level: 2, short: "碧海", title: "Lv.2 碧海蔚蓝宠", minOrders: 3,  color: "#3b82f6", img: "./images/pet_blue.PNG" },
+      { level: 3, short: "星辉", title: "Lv.3 星辉紫晶宠", minOrders: 8,  color: "#8b5cf6", img: "./images/pet_purple.PNG" },
+      { level: 4, short: "落日", title: "Lv.4 落日金橙宠", minOrders: 15, color: "#f97316", img: "./images/pet_orange.PNG" },
+      { level: 5, short: "皇家", title: "Lv.5 皇家绯红宠", minOrders: 25, color: "#ef4444", img: "./images/pet_red.PNG" }
+    ];
+
+    const POKE_LINES = [
+      "哎呀，别戳人家啦~ 💖",
+      "长按我可以查看升级进度条哦！✨",
+      "今天想吃点什么好吃的呀？🍽️",
+      "大厨正在努力准备美味哦~ 👨‍🍳",
+      "贴贴！点餐记得选自己喜欢的口味呀 🧋",
+      "再多点几单我就能换更帅的皇冠啦！👑"
+    ];
+
+    let totalOrderCount = Number(localStorage.getItem("love_total_orders") || 0);
+    let maxUnlockedIdx = 0;
+    let equippedPetIdx = Number(localStorage.getItem("pet_equipped_idx") ?? -1);
+
+    const petBox = document.getElementById("floatingPet");
+    const petImg = document.getElementById("floatingPetImg");
+    const petBubble = document.getElementById("petSpeechBubble");
+    let bubbleTimer = null;
+
+    function calcMaxUnlockedIdx(count) {
+      let idx = 0;
+      for (let i = 0; i < PET_LEVELS.length; i++) {
+        if (count >= PET_LEVELS[i].minOrders) idx = i;
+      }
+      return idx;
+    }
+
+    function syncPetWithOrders(count) {
+      const prevMax = maxUnlockedIdx;
+      totalOrderCount = count;
+      localStorage.setItem("love_total_orders", count);
+      maxUnlockedIdx = calcMaxUnlockedIdx(count);
+
+      // 首次初始化或升级时，自动穿上最高等级新形象
+      if (equippedPetIdx === -1 || equippedPetIdx > maxUnlockedIdx || maxUnlockedIdx > prevMax) {
+        equippedPetIdx = maxUnlockedIdx;
+        localStorage.setItem("pet_equipped_idx", equippedPetIdx);
+        if (maxUnlockedIdx > prevMax && count > 0) {
+          showPetBubble(`🎉 升级啦！解锁【${PET_LEVELS[maxUnlockedIdx].title}】！`);
+        }
+      }
+      petImg.src = PET_LEVELS[equippedPetIdx].img;
+    }
+
+    // 向下换装：允许切换到 <= maxUnlockedIdx 的任意低等级模样，禁止切换到未解锁高等级
+    function equipPetSkin(targetIdx) {
+      if (targetIdx > maxUnlockedIdx) {
+        return showToast(`🔒 累计满 ${PET_LEVELS[targetIdx].minOrders} 单才能解锁哦~`);
+      }
+      equippedPetIdx = targetIdx;
+      localStorage.setItem("pet_equipped_idx", equippedPetIdx);
+      petImg.src = PET_LEVELS[equippedPetIdx].img;
+      renderPetLevelPanel();
+      showPetBubble(`已换上【${PET_LEVELS[equippedPetIdx].title}】外观 ✨`);
+    }
+
+    function openPetLevelPanel() {
+      renderPetLevelPanel();
+      document.getElementById("petLevelPanelMask").style.display = "flex";
+    }
+
+    function closePetLevelPanel() {
+      document.getElementById("petLevelPanelMask").style.display = "none";
+    }
+
+    function renderPetLevelPanel() {
+      const currentMaxLvl = PET_LEVELS[maxUnlockedIdx];
+      const nextLvl = PET_LEVELS[maxUnlockedIdx + 1];
+
+      const badge = document.getElementById("plCurrentBadge");
+      badge.innerText = `👑 当前最高：${currentMaxLvl.title}`;
+      badge.style.background = currentMaxLvl.color;
+
+      document.getElementById("plOrderCountText").innerText = `累计干饭：${totalOrderCount} 单`;
+      const barFill = document.getElementById("plBarFill");
+      barFill.style.background = currentMaxLvl.color;
+
+      if (nextLvl) {
+        const span = nextLvl.minOrders - currentMaxLvl.minOrders;
+        const doneInStage = totalOrderCount - currentMaxLvl.minOrders;
+        const pct = Math.min(100, Math.max(0, Math.round((doneInStage / span) * 100)));
+        const remain = nextLvl.minOrders - totalOrderCount;
+        document.getElementById("plPercentText").innerText = `${pct}%`;
+        barFill.style.width = `${pct}%`;
+        document.getElementById("plNextTip").innerText = `🔥 还差 ${remain} 单即可升到【${nextLvl.title}】！`;
+      } else {
+        document.getElementById("plPercentText").innerText = "MAX 100%";
+        barFill.style.width = "100%";
+        document.getElementById("plNextTip").innerText = "🎉 已达成最高皇家满级！所有皮肤均可自由切换~";
+      }
+
+      document.getElementById("plWardrobeGrid").innerHTML = PET_LEVELS.map((item, idx) => {
+        const unlocked = idx <= maxUnlockedIdx;
+        const isEquipped = idx === equippedPetIdx;
+        return `
+          <div class="pl-skin-item ${isEquipped ? 'active' : ''} ${!unlocked ? 'locked' : ''}" onclick="equipPetSkin(${idx})">
+            <img src="${item.img}" alt="${item.short}" />
+            <div class="pl-skin-name">Lv.${item.level} ${item.short}</div>
+            <div class="pl-lock-tag">${!unlocked ? `🔒需${item.minOrders}单` : (isEquipped ? '穿戴中' : '可切换')}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function showPetBubble(text) {
+      petBubble.innerText = text;
+      petBubble.classList.add("show");
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => petBubble.classList.remove("show"), 2400);
+    }
+
+    function spawnHeart(x, y) {
+      const heart = document.createElement("div");
+      heart.className = "pet-heart";
+      heart.innerText = ["💖", "✨", "🫧", "💕"][Math.floor(Math.random() * 4)];
+      heart.style.left = (x - 8) + "px";
+      heart.style.top = (y - 12) + "px";
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 900);
+    }
+
+    // 自由拖拽 + 轻戳互动 + 长按弹出进度条
+    let isDragging = false;
+    let hasMoved = false;
+    let longPressTriggered = false;
+    let longPressTimer = null;
+    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    function onPointerDown(e) {
+      const pt = e.touches ? e.touches[0] : e;
+      isDragging = true;
+      hasMoved = false;
+      longPressTriggered = false;
+      startX = pt.clientX;
+      startY = pt.clientY;
+
+      const rect = petBox.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+      petBox.style.right = "auto";
+      petBox.style.bottom = "auto";
+      petBox.style.left = origLeft + "px";
+      petBox.style.top = origTop + "px";
+
+      // 长按 480ms 触发等级进度条弹窗
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (!hasMoved && isDragging) {
+          longPressTriggered = true;
+          openPetLevelPanel();
+        }
+      }, 480);
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+        hasMoved = true;
+        clearTimeout(longPressTimer);
+        const maxX = window.innerWidth - petBox.offsetWidth;
+        const maxY = window.innerHeight - petBox.offsetHeight;
+        const nextX = Math.max(0, Math.min(maxX, origLeft + dx));
+        const nextY = Math.max(0, Math.min(maxY, origTop + dy));
+        petBox.style.left = nextX + "px";
+        petBox.style.top = nextY + "px";
+      }
+    }
+
+    function onPointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      clearTimeout(longPressTimer);
+
+      // 如果既没拖动也没触发长按，则判定为“戳一戳”互动
+      if (!hasMoved && !longPressTriggered) {
+        petImg.classList.remove("poked");
+        void petImg.offsetWidth;
+        petImg.classList.add("poked");
+
+        const line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
+        showPetBubble(line);
+
+        const rect = petBox.getBoundingClientRect();
+        spawnHeart(rect.left + rect.width / 2, rect.top + 10);
+      }
+    }
+
+    petBox.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("mousemove", onPointerMove);
+    window.addEventListener("mouseup", onPointerUp);
+
+    petBox.addEventListener("touchstart", onPointerDown, { passive: true });
+    window.addEventListener("touchmove", onPointerMove, { passive: true });
+    window.addEventListener("touchend", onPointerUp);
+
+    setInterval(() => {
+      if (!petBubble.classList.contains("show") && Math.random() > 0.55) {
+        showPetBubble(`我是${PET_LEVELS[equippedPetIdx].title}，长按看进度~`);
+      }
+    }, 13000);
+
+    // 初始化规格配置器、桌宠初始状态并自动登录
+    syncPetWithOrders(totalOrderCount);
     renderSpecBuilder();
     if (currentRoom) {
       document.getElementById("roomInput").value = currentRoom;
