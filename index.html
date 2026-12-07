@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>云端情侣点餐台 👩‍❤️‍👨</title>
+  <title>云端情侣点餐台 💑</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #ff5e7e;
       --primary-light: #fff0f3;
+      --accent: #ffb800;
+      --accent-light: #fff9e6;
       --bg: #f6f7f9;
       --text-main: #222;
       --text-sub: #777;
@@ -16,7 +18,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
       background: var(--bg);
       color: var(--text-main);
       height: 100vh;
@@ -24,194 +26,372 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .login-screen {
+
+    /* 暗号登录遮罩 */
+    #loginScreen {
       position: fixed; inset: 0; background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
-      z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px;
+      z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; color: #fff; text-align: center;
     }
     .login-card {
-      background: #fff; width: 100%; max-width: 360px; border-radius: 20px;
-      padding: 28px 22px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+      background: #fff; color: var(--text-main); width: 100%; max-width: 360px;
+      border-radius: 20px; padding: 28px 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.15);
     }
-    .login-card h2 { font-size: 20px; margin-bottom: 8px; color: #333; }
-    .login-card p { font-size: 13px; color: #777; margin-bottom: 20px; line-height: 1.5; }
+    .login-card h2 { font-size: 20px; margin-bottom: 8px; }
+    .login-card p { font-size: 13px; color: var(--text-sub); margin-bottom: 20px; line-height: 1.5; }
     .input-box {
-      width: 100%; padding: 12px 14px; border: 1.5px solid #eee; border-radius: 12px;
+      width: 100%; padding: 12px 14px; border: 1.5px solid #e5e5e5; border-radius: 12px;
       font-size: 15px; margin-bottom: 14px; outline: none; text-align: center;
     }
     .input-box:focus { border-color: var(--primary); }
-    .role-group { display: flex; gap: 10px; margin-bottom: 18px; }
+    .role-row { display: flex; gap: 10px; margin-bottom: 18px; }
     .role-btn {
-      flex: 1; padding: 10px; border: 1.5px solid #eee; border-radius: 12px;
-      background: #fafafa; font-size: 13px; font-weight: 600; cursor: pointer;
+      flex: 1; padding: 10px; border-radius: 12px; border: 1.5px solid #eee;
+      background: #fafafa; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     .role-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
     .btn-primary {
-      width: 100%; padding: 13px; border: none; border-radius: 25px;
-      background: linear-gradient(135deg, #ff6b8b, #ff4769); color: #fff;
-      font-size: 15px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
     }
-    .header {
-      background: linear-gradient(135deg, #ff6b8b 0%, #ff8e72 100%);
-      color: #fff; padding: 12px 16px; flex-shrink: 0; z-index: 10;
+
+    /* 顶部栏 */
+    header {
+      background: linear-gradient(135deg, #ff5e7e, #ff859d);
+      color: #fff; padding: 12px 16px 10px; flex-shrink: 0;
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    .room-tag { font-size: 12px; background: rgba(255,255,255,0.25); padding: 4px 10px; border-radius: 12px; cursor: pointer; }
-    .nav-tabs {
-      display: flex; background: rgba(0,0,0,0.12); border-radius: 20px; padding: 3px; margin-top: 10px;
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .room-badge { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .switch-btn {
+      background: rgba(255,255,255,0.22); border: none; color: #fff;
+      padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer;
     }
-    .nav-tab {
-      flex: 1; text-align: center; padding: 6px 0; font-size: 13px; font-weight: 600;
-      border-radius: 17px; cursor: pointer; transition: 0.2s;
+    .tabs { display: flex; background: rgba(0,0,0,0.12); border-radius: 10px; padding: 3px; }
+    .tab {
+      flex: 1; text-align: center; padding: 7px 0; font-size: 13px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; color: rgba(255,255,255,0.85); transition: 0.2s;
     }
-    .nav-tab.active { background: #fff; color: var(--primary); }
-    .view-section { flex: 1; overflow: hidden; display: none; flex-direction: column; }
-    .view-section.active { display: flex; }
-    .menu-wrap { display: flex; flex: 1; overflow: hidden; padding-bottom: 68px; }
-    .sidebar { width: 84px; background: #f2f3f5; overflow-y: auto; }
-    .cat-item { padding: 15px 8px; font-size: 13px; color: #555; text-align: center; cursor: pointer; }
-    .cat-item.active { background: #fff; color: var(--primary); font-weight: 700; border-left: 3px solid var(--primary); }
-    .food-list { flex: 1; background: #fff; overflow-y: auto; padding: 10px 12px 30px; }
-    .food-card { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-    .food-emoji {
-      width: 60px; height: 60px; background: var(--primary-light); border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; font-size: 30px; flex-shrink: 0;
+    .tab.active { background: #fff; color: var(--primary); }
+
+    /* 主体区域 */
+    .main-view { flex: 1; display: none; overflow: hidden; }
+    .main-view.active { display: flex; }
+
+    /* 点餐双栏 */
+    .cat-sidebar { width: 88px; background: #f0f1f5; overflow-y: auto; flex-shrink: 0; }
+    .cat-item {
+      padding: 15px 8px; font-size: 13px; text-align: center; color: #555;
+      cursor: pointer; border-left: 3px solid transparent; line-height: 1.3;
     }
-    .food-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .food-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
-    .stepper { display: flex; align-items: center; gap: 8px; }
-    .btn-step {
-      width: 22px; height: 22px; border-radius: 50%; border: none; font-weight: 700;
+    .cat-item.active { background: #fff; color: var(--primary); font-weight: 700; border-left-color: var(--primary); }
+    .dish-list { flex: 1; background: #fff; overflow-y: auto; padding: 12px 12px 90px; }
+    .dish-card {
+      display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #f4f4f4; gap: 10px;
+    }
+    .dish-emoji {
+      width: 54px; height: 54px; border-radius: 12px; background: var(--primary-light);
+      display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;
+    }
+    .dish-info { flex: 1; min-width: 0; }
+    .dish-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .dish-desc { font-size: 12px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dish-spec-hint {
+      display: inline-block; margin-top: 4px; font-size: 11px; color: #d97706;
+      background: #fef3c7; padding: 1px 6px; border-radius: 6px;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-circle {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-size: 16px; font-weight: 700;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
+    .btn-circle.add { background: var(--primary); color: #fff; }
+    .btn-spec {
+      background: var(--primary); color: #fff; border: none; border-radius: 14px;
+      padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; position: relative;
+    }
+    .spec-badge {
+      position: absolute; top: -6px; right: -4px; background: #ff9500; color: #fff;
+      font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px; font-weight: 700;
+    }
+    .qty-num { font-size: 14px; font-weight: 600; min-width: 14px; text-align: center; }
+
+    /* 底部购物车条 */
     .cart-bar {
-      position: fixed; bottom: 12px; left: 12px; right: 12px; height: 50px;
-      background: #2b2d30; border-radius: 25px; display: flex; align-items: center;
-      justify-content: space-between; padding: 0 6px 0 18px; color: #fff; z-index: 20;
+      position: fixed; bottom: 16px; left: 16px; right: 16px; height: 52px;
+      background: #222; border-radius: 26px; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 6px 0 18px; color: #fff;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22); z-index: 50;
     }
-    .scroll-area { flex: 1; overflow-y: auto; padding: 12px; }
-    .order-card {
+    .cart-info { display: flex; align-items: center; gap: 10px; font-size: 14px; flex: 1; cursor: pointer; }
+    .cart-badge {
+      background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+      padding: 2px 8px; border-radius: 12px;
+    }
+    .btn-checkout {
+      background: var(--primary); color: #fff; border: none; height: 40px;
+      padding: 0 20px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    /* 订单页 & 菜单管理页 */
+    .scroll-page { flex: 1; overflow-y: auto; padding: 14px 14px 80px; width: 100%; }
+    .card {
       background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
     }
-    .order-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 8px; border-bottom: 1px dashed #eee; margin-bottom: 8px;
-    }
-    .status-badge {
-      font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-      background: #fff0f3; color: var(--primary);
-    }
-    .status-badge.done { background: #e8f8f0; color: #10b981; }
-    .chef-actions { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f5f5f5; }
-    .btn-status {
-      flex: 1; padding: 7px 0; border-radius: 8px; border: 1px solid #ddd;
-      background: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .btn-status.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #eee; }
+    .status-tag { font-size: 12px; padding: 3px 9px; border-radius: 8px; font-weight: 600; }
+    .status-pending { background: #fff3cd; color: #d97706; }
+    .status-cooking { background: #dbeafe; color: #2563eb; }
+    .status-done { background: #dcfce7; color: #16a34a; }
+    .order-items { font-size: 14px; line-height: 1.7; margin-bottom: 8px; }
+    .order-item-row { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid #fafafa; }
+    .order-item-spec { font-size: 12px; color: var(--text-sub); }
+    .order-note { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .order-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn-sm { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-del { background: #fee2e2; color: #dc2626; }
+
+    /* 通用弹窗 */
     .modal-mask {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
-      align-items: center; justify-content: center; padding: 20px; z-index: 100;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 18px;
     }
-    .modal-mask.show { display: flex; }
-    .dialog { background: #fff; width: 100%; max-width: 350px; border-radius: 16px; padding: 18px; }
-    .toast {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(0,0,0,0.8); color: #fff; padding: 10px 18px; border-radius: 20px;
-      font-size: 13px; z-index: 300; display: none;
+    .modal-dialog {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 18px;
+      padding: 18px; max-height: 84vh; display: flex; flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+
+    /* 美团风格规格弹窗 */
+    .spec-modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .spec-modal-sub { font-size: 12px; color: var(--text-sub); margin-bottom: 12px; }
+    .spec-scroll-area { flex: 1; overflow-y: auto; padding-right: 2px; margin-bottom: 12px; }
+    .spec-group { margin-bottom: 14px; }
+    .spec-group-title { font-size: 13px; color: #666; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .spec-type-tag { font-size: 10px; background: #f2f2f2; color: #888; padding: 1px 6px; border-radius: 4px; font-weight: normal; }
+    .spec-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .spec-pill {
+      padding: 7px 14px; border-radius: 8px; border: 1.5px solid #e6e6e6;
+      background: #fff; font-size: 13px; color: #333; cursor: pointer; transition: 0.15s;
+    }
+    .spec-pill.selected {
+      border-color: #f59e0b; background: #fffbeb; color: #b45309; font-weight: 600;
+    }
+    .spec-selected-bar {
+      background: #f8f9fa; padding: 8px 10px; border-radius: 8px; font-size: 12px;
+      color: #555; margin-bottom: 12px; line-height: 1.4;
+    }
+    .spec-footer { display: flex; gap: 10px; align-items: center; }
+
+    /* 自定义规格编辑器样式 */
+    .builder-box { background: #fafafa; border: 1px solid #eee; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+    .builder-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+    .tpl-btns { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .btn-tpl {
+      font-size: 11px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); cursor: pointer;
+    }
+    .group-editor-card {
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 8px; margin-bottom: 8px;
+    }
+    .group-editor-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .mini-input {
+      flex: 1; padding: 6px 8px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    .mini-select {
+      padding: 6px; border: 1px solid #ddd; border-radius: 8px; font-size: 12px; background: #fff;
+    }
+
+    #toast {
+      position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.82); color: #fff; padding: 10px 18px;
+      border-radius: 12px; font-size: 13px; z-index: 9999; display: none; text-align: center; max-width: 82%;
     }
   </style>
 </head>
 <body>
 
-  <div class="login-screen" id="loginScreen">
+  <!-- 登录界面 -->
+  <div id="loginScreen">
     <div class="login-card">
-      <h2>👩‍❤️‍👨 云端情侣点餐台</h2>
-      <p>输入你们的专属厨房暗号即可实时同步菜单与订单（分享给朋友时，让他们输入自己的暗号即可独立使用）</p>
-      <input type="text" class="input-box" id="roomInput" placeholder="输入厨房暗号（如：King的专属厨房）" />
-      <div class="role-group">
-        <div class="role-btn active" id="roleCustomer" onclick="selectRole('customer')">😋 我是点餐宝贝</div>
-        <div class="role-btn" id="roleChef" onclick="selectRole('chef')">👨‍🍳 我是接单大厨</div>
+      <h2>💑 云端情侣点餐台</h2>
+      <p>输入你们的专属厨房暗号即可实时同步菜单与订单<br/>（分享给朋友时，让他们输入自己的暗号即可独立使用）</p>
+      <input type="text" id="roomInput" class="input-box" placeholder="例如：小猪小熊的厨房" />
+      <div class="role-row">
+        <button class="role-btn active" id="roleCustomer" onclick="selectRole('customer')">😋 我是点餐宝贝</button>
+        <button class="role-btn" id="roleChef" onclick="selectRole('chef')">👨‍🍳 我是接单大厨</button>
       </div>
       <button class="btn-primary" onclick="enterRoom()">进入专属厨房</button>
     </div>
   </div>
 
-  <div class="header">
+  <!-- 顶部导航 -->
+  <header>
     <div class="header-top">
-      <div style="font-weight:700;font-size:16px;" id="headerTitle">专属厨房</div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <span class="room-tag" onclick="switchRoom()">切换暗号/身份</span>
-      </div>
+      <div class="room-badge" id="headerTitle">🏠 专属厨房</div>
+      <button class="switch-btn" onclick="switchRoom()">切换暗号/身份</button>
     </div>
-    <div class="nav-tabs">
-      <div class="nav-tab active" id="tabMenu" onclick="switchTab('menu')">🍽️ 实时点餐</div>
-      <div class="nav-tab" id="tabOrders" onclick="switchTab('orders')">🧾 实时订单后台</div>
-      <div class="nav-tab" id="tabManage" onclick="switchTab('manage')">⚙️ 菜单管理</div>
+    <div class="tabs">
+      <div class="tab active" id="tabMenu" onclick="switchTab('menu')">🍽️ 实时点餐</div>
+      <div class="tab" id="tabOrders" onclick="switchTab('orders')">🧾 实时订单后台</div>
+      <div class="tab" id="tabManage" onclick="switchTab('manage')">⚙️ 菜单管理</div>
     </div>
-  </div>
+  </header>
 
-  <div class="view-section active" id="viewMenu">
-    <div class="menu-wrap">
-      <div class="sidebar" id="sidebar"></div>
-      <div class="food-list" id="foodList"></div>
-    </div>
+  <!-- 1. 点餐视图 -->
+  <div class="main-view active" id="viewMenu">
+    <div class="cat-sidebar" id="catSidebar"></div>
+    <div class="dish-list" id="dishList"></div>
     <div class="cart-bar">
-      <div style="font-size:14px;font-weight:600;" id="cartText">今天想吃点什么呀？</div>
-      <button style="background:var(--primary);color:#fff;border:none;height:38px;padding:0 18px;border-radius:19px;font-weight:700;cursor:pointer;" onclick="openOrderModal()">立即下单</button>
+      <div class="cart-info" onclick="openCartDetail()">
+        <span>🛒 已选</span>
+        <span class="cart-badge" id="cartCount">0 份</span>
+        <span style="font-size:12px;color:#bbb;" id="cartPreviewText">今天想吃点什么呀？</span>
+      </div>
+      <button class="btn-checkout" onclick="openCheckout()">立即下单</button>
     </div>
   </div>
 
-  <div class="view-section" id="viewOrders">
-    <div class="scroll-area" id="ordersContainer">
-      <div style="text-align:center;color:#999;margin-top:40px;">正在同步云端订单...</div>
-    </div>
+  <!-- 2. 订单后台视图 -->
+  <div class="main-view" id="viewOrders">
+    <div class="scroll-page" id="orderList"></div>
   </div>
 
-  <div class="view-section" id="viewManage">
-    <div class="scroll-area">
-      <div style="background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;">
-        <div style="font-weight:700;margin-bottom:10px;">➕ 添加云端同步新菜品</div>
-        <input type="text" class="input-box" style="text-align:left;padding:9px 12px;font-size:13px;" id="mName" placeholder="菜名（如：糖醋排骨）" />
-        <input type="text" class="input-box" style="text-align:left;padding:9px 12px;font-size:13px;" id="mCat" placeholder="分类（如：🔥 招牌硬菜 / 🧋 奶茶甜品）" value="🔥 招牌硬菜" />
-        <input type="text" class="input-box" style="text-align:left;padding:9px 12px;font-size:13px;" id="mPrice" placeholder="爱意定价（如：亲亲 2 次）" value="亲亲 1 次" />
-        <input type="text" class="input-box" style="text-align:left;padding:9px 12px;font-size:13px;" id="mDesc" placeholder="描述（选填）" />
-        <button class="btn-primary" style="padding:10px;" onclick="addCloudDish()">同步添加到菜单</button>
+  <!-- 3. 菜单管理视图 -->
+  <div class="main-view" id="viewManage">
+    <div class="scroll-page">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:10px;">➕ 添加新菜品 / 饮品</div>
+        <input type="text" id="newCat" class="input-box" style="text-align:left;padding:9px 12px;margin-bottom:8px;" placeholder="分类名称（如：招牌硬菜、奶茶甜品）" />
+        <input type="text" id="newName" class="input-box" style="text-align:left;padding:9px 12px;margin-bottom:8px;" placeholder="菜品名称（如：杨枝甘露、辣子鸡）" />
+        <input type="text" id="newEmoji" class="input-box" style="text-align:left;padding:9px 12px;margin-bottom:8px;" placeholder="图标 Emoji（如：🧋 或 🍗，可留空）" />
+        <input type="text" id="newDesc" class="input-box" style="text-align:left;padding:9px 12px;margin-bottom:10px;" placeholder="简短描述（如：招牌必点 / 现熬果茶）" />
+
+        <!-- 自定义规格配置器 -->
+        <div class="builder-box">
+          <div class="builder-head">
+            <span>🎛️ 细分规格选项（美团同款小卡片）</span>
+            <button type="button" class="btn-tpl" onclick="addSpecGroupEditor()">+ 加一组</button>
+          </div>
+          <div class="tpl-btns">
+            <button type="button" class="btn-tpl" onclick="applySpecTemplate('drink')">🧋 套用饮品模板</button>
+            <button type="button" class="btn-tpl" onclick="applySpecTemplate('food')">🍲 套用菜品模板</button>
+            <button type="button" class="btn-tpl" onclick="clearSpecGroups()">清空规格</button>
+          </div>
+          <div id="specBuilderContainer"></div>
+          <div style="font-size:11px;color:#888;">提示：多个选项之间用中文或英文逗号隔开（例如：微辣, 中辣, 特辣, 不辣）</div>
+        </div>
+
+        <button class="btn-primary" style="padding:10px;" onclick="addDish()">保存到云端菜单</button>
       </div>
       <div id="manageDishList"></div>
     </div>
   </div>
 
-  <div class="modal-mask" id="orderModal">
-    <div class="dialog">
-      <div style="font-weight:700;font-size:16px;margin-bottom:10px;">确认发送给大厨？</div>
-      <div id="modalSummary" style="font-size:13px;line-height:1.7;background:#fff9fa;padding:10px;border-radius:8px;margin-bottom:10px;"></div>
-      <input type="text" class="input-box" style="text-align:left;padding:9px 12px;font-size:13px;" id="remarkInput" placeholder="输入忌口或备注（如：不要香菜、加辣）" />
-      <div style="display:flex;gap:10px;">
-        <button style="flex:1;padding:10px;border:1px solid #ddd;border-radius:20px;background:#fff;" onclick="document.getElementById('orderModal').classList.remove('show')">再想想</button>
-        <button style="flex:2;padding:10px;border:none;border-radius:20px;background:var(--primary);color:#fff;font-weight:700;" onclick="submitCloudOrder()">🚀 实时发送订单</button>
+  <!-- 美团风格：选规格小卡片弹窗 -->
+  <div class="modal-mask" id="specModal" onclick="if(event.target===this) closeSpecModal()">
+    <div class="modal-dialog">
+      <div class="spec-modal-title">
+        <span id="specDishTitle">菜品名称</span>
+        <span style="font-size:20px;color:#999;cursor:pointer;padding:0 4px;" onclick="closeSpecModal()">✕</span>
+      </div>
+      <div class="spec-modal-sub" id="specDishDesc">请选择你的专属口味偏好</div>
+      <div class="spec-scroll-area" id="specGroupsContainer"></div>
+      <div class="spec-selected-bar" id="specSelectedSummary">已选规格：默认</div>
+      <div class="spec-footer">
+        <button class="btn-primary" style="background:#ffb800;color:#222;font-weight:700;" onclick="confirmSpecAdd()">+ 加入购物车</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- 购物车明细弹窗 -->
+  <div class="modal-mask" id="cartDetailModal" onclick="if(event.target===this) closeCartDetail()">
+    <div class="modal-dialog">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-weight:700;font-size:16px;">🛒 已选购物车明细</span>
+        <button class="btn-sm btn-del" onclick="clearCart()">清空</button>
+      </div>
+      <div id="cartDetailList" style="flex:1;overflow-y:auto;margin-bottom:12px;"></div>
+      <button class="btn-primary" style="padding:10px;" onclick="closeCartDetail();openCheckout();">去确认下单</button>
+    </div>
+  </div>
+
+  <!-- 下单确认弹窗 -->
+  <div class="modal-mask" id="orderModal">
+    <div class="modal-dialog">
+      <div style="font-weight:700;font-size:16px;margin-bottom:10px;">💌 确认提交给大厨？</div>
+      <div id="orderModalSummary" style="font-size:13px;line-height:1.7;background:#fafafa;padding:10px;border-radius:10px;margin-bottom:12px;max-height:180px;overflow-y:auto;"></div>
+      <input type="text" id="orderNoteInput" class="input-box" style="text-align:left;padding:10px;margin-bottom:12px;" placeholder="整单备注（如：今晚7点开饭、多放香菜~）" />
+      <div style="display:flex;gap:10px;">
+        <button style="flex:1;padding:10px;border:1px solid #ddd;border-radius:10px;background:#fff;" onclick="closeOrderModal()">再想想</button>
+        <button style="flex:2;padding:10px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-weight:600;" onclick="submitOrder()">发送订单 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
 
   <script>
     const SUPABASE_URL = "https://sqhlaopchouipaoictpo.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxaGxhb3BjaG91aXBhb2ljdHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODY0MDYsImV4cCI6MjExMjE2MjQwNn0.Mmn2qOSFEd9jX0UeEbu4FEL8sH5-LhMCCp7gdzFYpUQ";
-
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentRoom = localStorage.getItem("love_room_id") || "";
     let currentRole = localStorage.getItem("love_role") || "customer";
     let menuList = [];
-    let cart = {};
+    let cart = []; // [{ key, dishId, name, emoji, specText, count }]
     let activeCat = "";
+
+    // 当前正在选规格的菜品与选项状态
+    let currentSpecDish = null;
+    let currentSpecSelection = {}; // { groupIdx: [selectedOptionStrings] }
+
+    // 菜单管理页的规格组配置状态
+    let builderGroups = [];
+
+    const SPEC_TEMPLATES = {
+      food: [
+        { title: "分量", multi: false, options: ["1人份", "2人份", "加量份"] },
+        { title: "口味/辣度", multi: false, options: ["微辣", "中辣", "特辣", "不辣", "咸香口", "酸甜口"] },
+        { title: "额外要求", multi: true, options: ["不要香菜", "不要葱花", "少油少盐", "多加汤汁"] }
+      ],
+      drink: [
+        { title: "糖度", multi: false, options: ["三分糖（推荐）", "五分糖", "七分糖", "全糖", "不另外加糖"] },
+        { title: "温度/冰度", multi: false, options: ["少冰", "去冰", "标准冰", "常温", "热饮"] },
+        { title: "免费配料", multi: true, options: ["不另外加料", "波霸", "小珍珠", "椰果", "茶冻", "红豆"] }
+      ]
+    };
 
     function showToast(msg) {
       const t = document.getElementById("toast");
       t.innerText = msg;
       t.style.display = "block";
       setTimeout(() => t.style.display = "none", 2200);
+    }
+
+    // 把 description 字段安全拆分为：展示描述 + 规格数组
+    function parseDishMeta(rawDesc) {
+      if (!rawDesc) return { desc: "", specs: [] };
+      const marker = "||SPECS||";
+      const idx = rawDesc.indexOf(marker);
+      if (idx === -1) return { desc: rawDesc, specs: [] };
+      const cleanDesc = rawDesc.slice(0, idx);
+      try {
+        const specs = JSON.parse(rawDesc.slice(idx + marker.length));
+        return { desc: cleanDesc, specs: Array.isArray(specs) ? specs : [] };
+      } catch (e) {
+        return { desc: cleanDesc, specs: [] };
+      }
+    }
+
+    function encodeDishMeta(desc, specs) {
+      const clean = (desc || "").trim();
+      if (!specs || specs.length === 0) return clean;
+      return `${clean}||SPECS||${JSON.stringify(specs)}`;
     }
 
     function selectRole(role) {
@@ -265,186 +445,468 @@
     async function loadMenus() {
       const { data, error } = await db.from('menus').select('*').eq('room_id', currentRoom).order('id', { ascending: true });
       if (error) {
-        alert("真实报错: " + (error.message || JSON.stringify(error)))
+        alert("真实报错: " + (error.message || JSON.stringify(error)));
         return console.error(error);
       }
 
       if (!data || data.length === 0) {
         const defaults = [
-          { room_id: currentRoom, cat: "🔥 招牌硬菜", name: "秘制可乐鸡翅", emoji: "🍗", desc: "甜咸适中，啃到停不下来", price: "亲亲 2 次" },
-          { room_id: currentRoom, cat: "🔥 招牌硬菜", name: "番茄滑蛋牛肉饭", emoji: "🍛", desc: "浓浓番茄汁拌饭绝配", price: "抱抱 1 个" },
-          { room_id: currentRoom, cat: "🍜 快手简餐", name: "灵魂葱油拌面", emoji: "🍜", desc: "10分钟出锅，香迷糊了", price: "亲亲 1 次" },
-          { room_id: currentRoom, cat: "🍲 出去下馆子", name: "川渝牛油火锅", emoji: "🥘", desc: "毛肚鸭肠黄喉走起！", price: "牵手逛街" },
-          { room_id: currentRoom, cat: "🧋 奶茶甜品", name: "三分糖波霸奶茶", emoji: "🧋", desc: "快乐源泉，去冰加料", price: "抱抱 1 个" }
+          {
+            room_id: currentRoom, cat: "🔥 招牌硬菜", name: "秘制可乐鸡翅", emoji: "🍗",
+            description: encodeDishMeta("甜咸软糯，大厨拿手菜", SPEC_TEMPLATES.food)
+          },
+          {
+            room_id: currentRoom, cat: "🔥 招牌硬菜", name: "番茄滑蛋牛肉饭", emoji: "🍅",
+            description: encodeDishMeta("酸甜开胃，汤汁拌饭绝配", SPEC_TEMPLATES.food)
+          },
+          {
+            room_id: currentRoom, cat: "🍜 快手简餐", name: "灵魂葱油拌面", emoji: "🍜",
+            description: encodeDishMeta("葱香浓郁，十分钟出锅", SPEC_TEMPLATES.food)
+          },
+          {
+            room_id: currentRoom, cat: "🍲 出去下馆子", name: "川渝牛油火锅", emoji: "🥘",
+            description: encodeDishMeta("今晚出门搓一顿！", [
+              { title: "锅底辣度", multi: false, options: ["鸳鸯锅（推荐）", "微辣牛油", "中辣牛油", "清汤番茄"] },
+              { title: "必点荤素", multi: true, options: ["毛肚", "肥牛卷", "鸭肠", "嫩牛肉", "土豆片", "娃娃菜"] }
+            ])
+          },
+          {
+            room_id: currentRoom, cat: "🧋 奶茶甜品", name: "蔓越莓奶绿", emoji: "🧋",
+            description: encodeDishMeta("清爽果香撞上醇厚奶绿", SPEC_TEMPLATES.drink)
+          }
         ];
         await db.from('menus').insert(defaults);
         return loadMenus();
       }
 
-      menuList = data;
-      renderMenuUI();
-      renderManageUI();
+      menuList = data.map(item => {
+        const meta = parseDishMeta(item.description);
+        return { ...item, cleanDesc: meta.desc, specs: meta.specs };
+      });
+
+      renderMenu();
+      renderManageList();
     }
 
-    function renderMenuUI() {
-      const cats = [...new Set(menuList.map(i => i.cat))];
+    function getDishCartCount(dishId) {
+      return cart.filter(c => c.dishId === dishId).reduce((sum, item) => sum + item.count, 0);
+    }
+
+    function renderMenu() {
+      const cats = [...new Set(menuList.map(m => m.cat))];
       if (!activeCat || !cats.includes(activeCat)) activeCat = cats[0] || "";
 
-      document.getElementById("sidebar").innerHTML = cats.map(c => `
-        <div class="cat-item ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderMenuUI()">${c}</div>
+      document.getElementById("catSidebar").innerHTML = cats.map(c => `
+        <div class="cat-item ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderMenu()">${c}</div>
       `).join("");
 
-      const filtered = menuList.filter(i => i.cat === activeCat);
-      document.getElementById("foodList").innerHTML = filtered.map(item => {
-        const count = cart[item.id] || 0;
+      const filtered = menuList.filter(m => m.cat === activeCat);
+      document.getElementById("dishList").innerHTML = filtered.map(d => {
+        const count = getDishCartCount(d.id);
+        const hasSpecs = d.specs && d.specs.length > 0;
         return `
-          <div class="food-card">
-            <div class="food-emoji">${item.emoji || '🥘'}</div>
-            <div class="food-info">
-              <div>
-                <div style="font-weight:600;font-size:15px;">${item.name}</div>
-                <div style="font-size:11px;color:#888;margin-top:2px;">${item.desc || '专属美味'}</div>
-              </div>
-              <div class="food-bottom">
-                <span style="color:var(--primary);font-weight:700;font-size:13px;">❤️ ${item.price}</span>
-                <div class="stepper">
-                  ${count > 0 ? `<button class="btn-step" style="border:1px solid #ccc;background:#fff;" onclick="updateCart(${item.id},-1)">-</button><span>${count}</span>` : ''}
-                  <button class="btn-step" style="background:var(--primary);color:#fff;" onclick="updateCart(${item.id},1)">+</button>
-                </div>
-              </div>
+          <div class="dish-card">
+            <div class="dish-emoji">${d.emoji || '🍽️'}</div>
+            <div class="dish-info">
+              <div class="dish-name">${d.name}</div>
+              <div class="dish-desc">${d.cleanDesc || '爱心定制美味'}</div>
+              ${hasSpecs ? `<span class="dish-spec-hint">可选：${d.specs.map(s => s.title).join(' / ')}</span>` : ''}
+            </div>
+            <div class="qty-ctrl">
+              ${hasSpecs ? `
+                <button class="btn-spec" onclick="openSpecModal(${d.id})">
+                  选规格
+                  ${count > 0 ? `<span class="spec-badge">${count}</span>` : ''}
+                </button>
+              ` : `
+                ${count > 0 ? `<button class="btn-circle" onclick="changeSimpleQty(${d.id}, -1)">-</button><span class="qty-num">${count}</span>` : ''}
+                <button class="btn-circle add" onclick="changeSimpleQty(${d.id}, 1)">+</button>
+              `}
             </div>
           </div>
         `;
       }).join("");
+      updateCartBar();
     }
 
-    function updateCart(id, delta) {
-      const next = (cart[id] || 0) + delta;
-      if (next <= 0) delete cart[id];
-      else cart[id] = next;
-      const total = Object.values(cart).reduce((a, b) => a + b, 0);
-      document.getElementById("cartText").innerText = total > 0 ? `已选 ${total} 道美味` : "今天想吃点什么呀？";
-      renderMenuUI();
+    function changeSimpleQty(dishId, delta) {
+      const dish = menuList.find(m => m.id === dishId);
+      if (!dish) return;
+      const key = `${dishId}__default`;
+      const idx = cart.findIndex(c => c.key === key);
+      if (idx === -1 && delta > 0) {
+        cart.push({ key, dishId, name: dish.name, emoji: dish.emoji, specText: "", count: 1 });
+      } else if (idx !== -1) {
+        cart[idx].count += delta;
+        if (cart[idx].count <= 0) cart.splice(idx, 1);
+      }
+      renderMenu();
     }
 
-    function openOrderModal() {
-      const ids = Object.keys(cart);
-      if (ids.length === 0) return showToast("先选两道菜再下单哦~");
-      let html = "";
-      ids.forEach(id => {
-        const item = menuList.find(i => i.id == id);
-        if (item) html += `<div>${item.emoji} ${item.name} × ${cart[id]}（${item.price}）</div>`;
+    /* 美团风格选规格弹窗逻辑 */
+    function openSpecModal(dishId) {
+      const dish = menuList.find(m => m.id === dishId);
+      if (!dish) return;
+      currentSpecDish = dish;
+      currentSpecSelection = {};
+
+      // 默认选中每组第一个选项
+      dish.specs.forEach((grp, gIdx) => {
+        if (grp.options && grp.options.length > 0) {
+          currentSpecSelection[gIdx] = [grp.options[0]];
+        } else {
+          currentSpecSelection[gIdx] = [];
+        }
       });
-      document.getElementById("modalSummary").innerHTML = html;
-      document.getElementById("orderModal").classList.add("show");
+
+      document.getElementById("specDishTitle").innerText = `${dish.emoji || '🍽️'} ${dish.name}`;
+      document.getElementById("specDishDesc").innerText = dish.cleanDesc || "请选择口味与配料偏好";
+      renderSpecGroups();
+      document.getElementById("specModal").style.display = "flex";
     }
 
-    async function submitCloudOrder() {
-      const ids = Object.keys(cart);
-      const items = ids.map(id => {
-        const item = menuList.find(i => i.id == id);
-        return { name: item.name, emoji: item.emoji, count: cart[id], price: item.price };
+    function closeSpecModal() {
+      document.getElementById("specModal").style.display = "none";
+      currentSpecDish = null;
+    }
+
+    function toggleSpecOption(gIdx, optText) {
+      const grp = currentSpecDish.specs[gIdx];
+      if (!grp) return;
+      const selected = currentSpecSelection[gIdx] || [];
+      if (grp.multi) {
+        const pos = selected.indexOf(optText);
+        if (pos > -1) {
+          selected.splice(pos, 1);
+        } else {
+          if (optText === "不另外加料") {
+            currentSpecSelection[gIdx] = ["不另外加料"];
+          } else {
+            const noneIdx = selected.indexOf("不另外加料");
+            if (noneIdx > -1) selected.splice(noneIdx, 1);
+            selected.push(optText);
+          }
+        }
+      } else {
+        currentSpecSelection[gIdx] = [optText];
+      }
+      renderSpecGroups();
+    }
+
+    function getCurrentSpecSummary() {
+      if (!currentSpecDish) return "";
+      const parts = [];
+      currentSpecDish.specs.forEach((grp, gIdx) => {
+        const chosen = currentSpecSelection[gIdx] || [];
+        if (chosen.length > 0) {
+          parts.push(...chosen);
+        }
       });
-      const totalLove = items.map(i => `${i.price}${i.count > 1 ? '×' + i.count : ''}`).join(" + ");
-      const remark = document.getElementById("remarkInput").value.trim() || "听大厨安排~";
+      return parts.join("、");
+    }
+
+    function renderSpecGroups() {
+      if (!currentSpecDish) return;
+      document.getElementById("specGroupsContainer").innerHTML = currentSpecDish.specs.map((grp, gIdx) => {
+        const chosen = currentSpecSelection[gIdx] || [];
+        return `
+          <div class="spec-group">
+            <div class="spec-group-title">
+              <span>${grp.title}</span>
+              <span class="spec-type-tag">${grp.multi ? '可多选' : '单选'}</span>
+            </div>
+            <div class="spec-options">
+              ${grp.options.map(opt => `
+                <div class="spec-pill ${chosen.includes(opt) ? 'selected' : ''}" onclick="toggleSpecOption(${gIdx}, '${opt.replace(/'/g, "\\'")}')">
+                  ${opt}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const summary = getCurrentSpecSummary();
+      document.getElementById("specSelectedSummary").innerText = `已选规格：${summary || '默认口味'}`;
+    }
+
+    function confirmSpecAdd() {
+      if (!currentSpecDish) return;
+      const specText = getCurrentSpecSummary();
+      const key = `${currentSpecDish.id}__${specText}`;
+      const existing = cart.find(c => c.key === key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        cart.push({
+          key,
+          dishId: currentSpecDish.id,
+          name: currentSpecDish.name,
+          emoji: currentSpecDish.emoji,
+          specText,
+          count: 1
+        });
+      }
+      showToast(`已加入：${currentSpecDish.name}`);
+      closeSpecModal();
+      renderMenu();
+    }
+
+    function updateCartBar() {
+      const total = cart.reduce((sum, item) => sum + item.count, 0);
+      document.getElementById("cartCount").innerText = `${total} 份`;
+      if (total === 0) {
+        document.getElementById("cartPreviewText").innerText = "今天想吃点什么呀？";
+      } else {
+        const names = cart.map(c => c.specText ? `${c.name}(${c.specText})` : c.name).join("、");
+        document.getElementById("cartPreviewText").innerText = names.length > 18 ? names.slice(0, 18) + "..." : names;
+      }
+    }
+
+    function openCartDetail() {
+      if (cart.length === 0) return showToast("购物车还是空的哦~");
+      renderCartDetail();
+      document.getElementById("cartDetailModal").style.display = "flex";
+    }
+
+    function closeCartDetail() {
+      document.getElementById("cartDetailModal").style.display = "none";
+    }
+
+    function clearCart() {
+      cart = [];
+      closeCartDetail();
+      renderMenu();
+    }
+
+    function changeCartItemCount(idx, delta) {
+      if (!cart[idx]) return;
+      cart[idx].count += delta;
+      if (cart[idx].count <= 0) cart.splice(idx, 1);
+      renderCartDetail();
+      renderMenu();
+      if (cart.length === 0) closeCartDetail();
+    }
+
+    function renderCartDetail() {
+      document.getElementById("cartDetailList").innerHTML = cart.map((item, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f2f2f2;gap:8px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:14px;font-weight:600;">${item.emoji || '🍽️'} ${item.name}</div>
+            ${item.specText ? `<div style="font-size:11px;color:#888;margin-top:2px;">规格：${item.specText}</div>` : ''}
+          </div>
+          <div class="qty-ctrl">
+            <button class="btn-circle" onclick="changeCartItemCount(${idx}, -1)">-</button>
+            <span class="qty-num">${item.count}</span>
+            <button class="btn-circle add" onclick="changeCartItemCount(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openCheckout() {
+      if (cart.length === 0) return showToast("还没选任何菜品哦~");
+      const summaryHtml = cart.map(item => `
+        <div style="margin-bottom:4px;">
+          • <b>${item.name}</b> × ${item.count}
+          ${item.specText ? `<div style="font-size:12px;color:#666;padding-left:12px;">└ ${item.specText}</div>` : ''}
+        </div>
+      `).join("");
+      document.getElementById("orderModalSummary").innerHTML = summaryHtml;
+      document.getElementById("orderModal").style.display = "flex";
+    }
+
+    function closeOrderModal() {
+      document.getElementById("orderModal").style.display = "none";
+    }
+
+    async function submitOrder() {
+      const note = document.getElementById("orderNoteInput").value.trim();
+      const items = cart.map(item => ({
+        name: item.name,
+        spec: item.specText || "",
+        count: item.count
+      }));
 
       const { error } = await db.from('orders').insert([{
         room_id: currentRoom,
-        items,
-        remark,
-        total_love: totalLove,
-        status: "待大厨接单"
+        items: items,
+        note: note,
+        status: "待接单"
       }]);
 
-      if (error) return showToast("发送失败，请稍后重试");
-      cart = {};
-      document.getElementById("cartText").innerText = "今天想吃点什么呀？";
-      document.getElementById("orderModal").classList.remove("show");
-      renderMenuUI();
+      if (error) return showToast("下单失败：" + error.message);
+
+      cart = [];
+      document.getElementById("orderNoteInput").value = "";
+      closeOrderModal();
+      renderMenu();
+      showToast("🎉 下单成功！已实时通知大厨~");
       switchTab("orders");
-      showToast("✅ 已实时发送到厨房后台！");
     }
 
     async function loadOrders() {
-      const { data } = await db.from('orders').select('*').eq('room_id', currentRoom).order('id', { ascending: false }).limit(20);
-      const box = document.getElementById("ordersContainer");
+      const { data, error } = await db.from('orders').select('*').eq('room_id', currentRoom).order('id', { ascending: false });
+      if (error) return;
+
+      const container = document.getElementById("orderList");
       if (!data || data.length === 0) {
-        box.innerHTML = `<div style="text-align:center;color:#999;margin-top:50px;">还没有订单哦，快去点第一顿吧~</div>`;
+        container.innerHTML = `<div style="text-align:center;color:#999;padding:60px 20px;">还没有点餐记录，快去选几个爱吃的菜吧~ 🍽️</div>`;
         return;
       }
-      box.innerHTML = data.map(o => {
-        const time = new Date(o.created_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const itemsHtml = (o.items || []).map(i => `<div>${i.emoji} ${i.name} × ${i.count}</div>`).join("");
-        const isDone = o.status === "已出餐完成";
+
+      container.innerHTML = data.map(o => {
+        let badgeClass = "status-pending";
+        if (o.status === "制作中") badgeClass = "status-cooking";
+        if (o.status === "已完成") badgeClass = "status-done";
+
+        const timeStr = new Date(o.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const itemsHtml = (o.items || []).map(i => `
+          <div class="order-item-row">
+            <div>• <b>${i.name}</b> × ${i.count}</div>
+            ${i.spec ? `<div class="order-item-spec">└ 规格：${i.spec}</div>` : ''}
+          </div>
+        `).join("");
+
         return `
-          <div class="order-card">
+          <div class="card">
             <div class="order-head">
-              <span style="font-size:12px;color:#888;">⏰ ${time}</span>
-              <span class="status-badge ${isDone ? 'done' : ''}">${o.status}</span>
+              <span style="font-size:12px;color:#888;">🕒 ${timeStr}</span>
+              <span class="status-tag ${badgeClass}">${o.status}</span>
             </div>
-            <div style="font-size:14px;line-height:1.6;">${itemsHtml}</div>
-            <div style="font-size:12px;color:#666;margin-top:6px;">📝 备注：${o.remark}</div>
-            <div style="font-size:12px;color:var(--primary);font-weight:600;margin-top:4px;">❤️ 爱意结算：${o.total_love}</div>
-            <div class="chef-actions">
-              <button class="btn-status" onclick="updateOrderStatus(${o.id}, '👨‍🍳 大厨已接单')">接单</button>
-              <button class="btn-status" onclick="updateOrderStatus(${o.id}, '🔥 正在猛火炒菜')">做菜中</button>
-              <button class="btn-status primary" onclick="updateOrderStatus(${o.id}, '已出餐完成')">✅ 出餐完成</button>
+            <div class="order-items">${itemsHtml}</div>
+            ${o.note ? `<div class="order-note">💌 整单备注：${o.note}</div>` : ''}
+            <div class="order-actions">
+              ${o.status === "待接单" ? `<button class="btn-sm btn-blue" onclick="updateOrderStatus(${o.id}, '制作中')">👨‍🍳 接单开火</button>` : ''}
+              ${o.status === "制作中" ? `<button class="btn-sm btn-green" onclick="updateOrderStatus(${o.id}, '已完成')">✅ 出餐完成</button>` : ''}
+              <button class="btn-sm btn-del" onclick="deleteOrder(${o.id})">删除</button>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    async function updateOrderStatus(orderId, status) {
-      await db.from('orders').update({ status }).eq('id', orderId);
-      showToast(`状态已更新为：${status}`);
+    async function updateOrderStatus(id, status) {
+      await db.from('orders').update({ status }).eq('id', id);
+      loadOrders();
     }
 
-    async function addCloudDish() {
-      const name = document.getElementById("mName").value.trim();
-      const cat = document.getElementById("mCat").value.trim() || "🔥 招牌硬菜";
-      const price = document.getElementById("mPrice").value.trim() || "亲亲 1 次";
-      const desc = document.getElementById("mDesc").value.trim() || "专属定制美味";
-      if (!name) return showToast("请输入菜名");
-      await db.from('menus').insert([{ room_id: currentRoom, cat, name, price, desc, emoji: "🥘" }]);
-      document.getElementById("mName").value = "";
-      document.getElementById("mDesc").value = "";
-      showToast("🎉 新菜已同步到双方手机！");
+    async function deleteOrder(id) {
+      await db.from('orders').delete().eq('id', id);
+      loadOrders();
+    }
+
+    /* 菜单管理：自定义规格配置器逻辑 */
+    function renderSpecBuilder() {
+      const box = document.getElementById("specBuilderContainer");
+      if (builderGroups.length === 0) {
+        box.innerHTML = `<div style="font-size:12px;color:#aaa;padding:6px 0;">当前未设置规格组（点餐时直接 +1 份；如需糖度/辣度等小卡片，请点上方模板或“+ 加一组”）</div>`;
+        return;
+      }
+      box.innerHTML = builderGroups.map((grp, idx) => `
+        <div class="group-editor-card">
+          <div class="group-editor-row">
+            <input type="text" class="mini-input" placeholder="组名（如：糖度、辣度）" value="${grp.title}"
+              oninput="builderGroups[${idx}].title = this.value" />
+            <select class="mini-select" onchange="builderGroups[${idx}].multi = (this.value === 'multi')">
+              <option value="single" ${!grp.multi ? 'selected' : ''}>单选</option>
+              <option value="multi" ${grp.multi ? 'selected' : ''}>多选</option>
+            </select>
+            <button type="button" class="btn-sm btn-del" onclick="removeSpecGroupEditor(${idx})">删</button>
+          </div>
+          <input type="text" class="mini-input" style="width:100%;" placeholder="选项（逗号隔开，如：三分糖, 五分糖, 去冰）"
+            value="${grp.rawOptions}" oninput="builderGroups[${idx}].rawOptions = this.value" />
+        </div>
+      `).join("");
+    }
+
+    function addSpecGroupEditor() {
+      builderGroups.push({ title: "", multi: false, rawOptions: "" });
+      renderSpecBuilder();
+    }
+
+    function removeSpecGroupEditor(idx) {
+      builderGroups.splice(idx, 1);
+      renderSpecBuilder();
+    }
+
+    function clearSpecGroups() {
+      builderGroups = [];
+      renderSpecBuilder();
+    }
+
+    function applySpecTemplate(type) {
+      const tpl = SPEC_TEMPLATES[type] || [];
+      builderGroups = tpl.map(g => ({
+        title: g.title,
+        multi: g.multi,
+        rawOptions: g.options.join("，")
+      }));
+      renderSpecBuilder();
+      showToast(type === 'drink' ? "已填入饮品规格模板" : "已填入菜品规格模板");
+    }
+
+    async function addDish() {
+      const cat = document.getElementById("newCat").value.trim() || "✨ 特色新菜";
+      const name = document.getElementById("newName").value.trim();
+      const emoji = document.getElementById("newEmoji").value.trim() || "🍽️";
+      const desc = document.getElementById("newDesc").value.trim() || "独家定制";
+      if (!name) return showToast("请输入菜品名称~");
+
+      // 解析自定义规格组
+      const parsedSpecs = [];
+      for (const g of builderGroups) {
+        const t = (g.title || "").trim();
+        const opts = (g.rawOptions || "").split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+        if (t && opts.length > 0) {
+          parsedSpecs.push({ title: t, multi: !!g.multi, options: opts });
+        }
+      }
+
+      const finalDesc = encodeDishMeta(desc, parsedSpecs);
+
+      const { error } = await db.from('menus').insert([{
+        room_id: currentRoom, cat, name, emoji, description: finalDesc
+      }]);
+
+      if (error) return showToast("添加失败：" + error.message);
+
+      document.getElementById("newName").value = "";
+      document.getElementById("newEmoji").value = "";
+      document.getElementById("newDesc").value = "";
+      clearSpecGroups();
+      showToast("✅ 已添加到云端菜单！");
+      loadMenus();
     }
 
     async function deleteDish(id) {
       await db.from('menus').delete().eq('id', id);
-      showToast("已从菜单移除");
+      showToast("已下架该菜品");
+      loadMenus();
     }
 
-    function renderManageUI() {
-      document.getElementById("manageDishList").innerHTML = menuList.map(i => `
-        <div style="background:#fff;padding:12px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-weight:600;font-size:14px;">${i.emoji} ${i.name} <span style="font-size:11px;color:#999;">(${i.cat})</span></div>
-            <div style="font-size:12px;color:var(--primary);">❤️ ${i.price}</div>
+    function renderManageList() {
+      document.getElementById("manageDishList").innerHTML = menuList.map(d => `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;">
+          <div style="flex:1;min-width:0;">
+            <b>${d.emoji || '🍽️'} ${d.name}</b>
+            <span style="font-size:12px;color:#888;margin-left:6px;">[${d.cat}]</span>
+            ${d.specs && d.specs.length > 0 ? `<div style="font-size:11px;color:#d97706;margin-top:3px;">规格卡片：${d.specs.map(s => `${s.title}(${s.options.join('/')})`).join('；')}</div>` : ''}
           </div>
-          <button style="border:none;background:#fee;color:#e11d48;padding:5px 10px;border-radius:8px;font-size:12px;" onclick="deleteDish(${i.id})">删除</button>
+          <button class="btn-sm btn-del" onclick="deleteDish(${d.id})">删除</button>
         </div>
       `).join("");
     }
 
     function switchTab(tab) {
-      document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
-      if (tab === "menu") {
-        document.getElementById("tabMenu").classList.add("active");
-        document.getElementById("viewMenu").classList.add("active");
-      } else if (tab === "orders") {
-        document.getElementById("tabOrders").classList.add("active");
-        document.getElementById("viewOrders").classList.add("active");
-        loadOrders();
-      } else {
-        document.getElementById("tabManage").classList.add("active");
-        document.getElementById("viewManage").classList.add("active");
-      }
+      ["menu", "orders", "manage"].forEach(t => {
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+        document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
     }
 
+    // 初始化规格配置器并自动登录
+    renderSpecBuilder();
     if (currentRoom) {
       document.getElementById("roomInput").value = currentRoom;
       selectRole(currentRole);
