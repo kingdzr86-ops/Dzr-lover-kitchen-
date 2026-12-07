@@ -149,10 +149,12 @@
     .order-item-row { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid #fafafa; }
     .order-item-spec { font-size: 12px; color: var(--text-sub); }
     .order-note { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
-    .order-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .btn-sm { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-blue { background: #2563eb; color: #fff; }
-    .btn-green { background: #16a34a; color: #fff; }
+    .order-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    .btn-sm { padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-state { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+    .btn-state.active-wait { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+    .btn-state.active-cook { background: #dbeafe; color: #1d4ed8; border-color: #3b82f6; }
+    .btn-state.active-done { background: #dcfce7; color: #15803d; border-color: #22c55e; }
     .btn-del { background: #fee2e2; color: #dc2626; }
 
     /* 通用弹窗 */
@@ -212,11 +214,11 @@
       border-radius: 12px; font-size: 13px; z-index: 9999; display: none; text-align: center; max-width: 82%;
     }
 
-    /* ================= 全页面悬浮互动桌宠 + 长按等级进度面板 ================= */
+    /* ================= 全页面悬浮互动桌宠 + 物理弹珠惯性引擎 ================= */
     #floatingPet {
       position: fixed;
-      right: 14px;
-      bottom: 82px;
+      left: 0;
+      top: 0;
       width: 90px;
       height: 90px;
       z-index: 1500;
@@ -224,6 +226,7 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
+      will-change: transform;
     }
     #floatingPet:active { cursor: grabbing; }
     #floatingPetImg {
@@ -233,6 +236,10 @@
       filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
       animation: petIdleShake 2.6s infinite ease-in-out;
       pointer-events: none;
+      transform-origin: center center;
+    }
+    #floatingPet.flying #floatingPetImg {
+      animation: none;
     }
     @keyframes petIdleShake {
       0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -241,7 +248,7 @@
       75% { transform: translateY(-2px) rotate(-2deg); }
     }
     #floatingPetImg.poked {
-      animation: petPokeJump 0.55s ease;
+      animation: petPokeJump 0.55s ease !important;
     }
     @keyframes petPokeJump {
       0% { transform: scale(1) rotate(0deg); }
@@ -250,10 +257,30 @@
       70% { transform: scale(1.06, 0.94) translateY(-6px) rotate(8deg); }
       100% { transform: scale(1) translateY(0) rotate(0deg); }
     }
+    #floatingPetImg.bonk-x {
+      animation: petBonkX 0.28s ease !important;
+    }
+    @keyframes petBonkX {
+      0% { transform: scale(1, 1); }
+      40% { transform: scale(0.74, 1.24); }
+      75% { transform: scale(1.12, 0.9); }
+      100% { transform: scale(1, 1); }
+    }
+    #floatingPetImg.bonk-y {
+      animation: petBonkY 0.28s ease !important;
+    }
+    @keyframes petBonkY {
+      0% { transform: scale(1, 1); }
+      40% { transform: scale(1.24, 0.74); }
+      75% { transform: scale(0.9, 1.12); }
+      100% { transform: scale(1, 1); }
+    }
+
     #petSpeechBubble {
       position: absolute;
       bottom: 94px;
-      right: 0;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
       background: rgba(255, 255, 255, 0.97);
       color: #ff5e7e;
       border: 1.5px solid #ffd1dc;
@@ -264,11 +291,10 @@
       white-space: nowrap;
       box-shadow: 0 4px 12px rgba(255, 94, 126, 0.2);
       opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.25s, transform 0.25s;
+      transition: opacity 0.22s, transform 0.22s;
       pointer-events: none;
     }
-    #petSpeechBubble.show { opacity: 1; transform: translateY(0); }
+    #petSpeechBubble.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .pet-heart {
       position: fixed;
@@ -941,11 +967,15 @@
         count: item.count
       }));
 
+      // 把整单备注也附带存进 items，兼容没有建 note 列的 orders 表
+      if (note) {
+        items.push({ isNote: true, text: note });
+      }
+
       const { error } = await db.from('orders').insert([{
         room_id: currentRoom,
         items: items,
-        note: note,
-        status: "待接单"
+        status: "待大厨接单"
       }]);
 
       if (error) return showToast("下单失败：" + error.message);
@@ -964,7 +994,6 @@
       if (error) return;
 
       const list = data || [];
-      // 同步更新小桌宠的累计单数与会员等级进度
       syncPetWithOrders(list.length);
 
       const container = document.getElementById("orderList");
@@ -974,12 +1003,22 @@
       }
 
       container.innerHTML = list.map(o => {
+        const st = o.status || "待大厨接单";
         let badgeClass = "status-pending";
-        if (o.status === "制作中") badgeClass = "status-cooking";
-        if (o.status === "已完成") badgeClass = "status-done";
+        if (st.includes("制作")) badgeClass = "status-cooking";
+        if (st.includes("完成")) badgeClass = "status-done";
+
+        const isWait = st.includes("待");
+        const isCook = st.includes("制作");
+        const isDone = st.includes("完成");
 
         const timeStr = new Date(o.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const itemsHtml = (o.items || []).map(i => `
+        const rawItems = Array.isArray(o.items) ? o.items : [];
+        const dishEntries = rawItems.filter(i => !i.isNote);
+        const noteEntry = rawItems.find(i => i.isNote);
+        const finalNote = o.note || (noteEntry ? noteEntry.text : "");
+
+        const itemsHtml = dishEntries.map(i => `
           <div class="order-item-row">
             <div>• <b>${i.name}</b> × ${i.count}</div>
             ${i.spec ? `<div class="order-item-spec">└ 规格：${i.spec}</div>` : ''}
@@ -990,13 +1029,14 @@
           <div class="card">
             <div class="order-head">
               <span style="font-size:12px;color:#888;">🕒 ${timeStr}</span>
-              <span class="status-tag ${badgeClass}">${o.status}</span>
+              <span class="status-tag ${badgeClass}">${st}</span>
             </div>
             <div class="order-items">${itemsHtml}</div>
-            ${o.note ? `<div class="order-note">💌 整单备注：${o.note}</div>` : ''}
+            ${finalNote ? `<div class="order-note">💌 整单备注：${finalNote}</div>` : ''}
             <div class="order-actions">
-              ${o.status === "待接单" ? `<button class="btn-sm btn-blue" onclick="updateOrderStatus(${o.id}, '制作中')">👨‍🍳 接单开火</button>` : ''}
-              ${o.status === "制作中" ? `<button class="btn-sm btn-green" onclick="updateOrderStatus(${o.id}, '已完成')">✅ 出餐完成</button>` : ''}
+              <button class="btn-sm btn-state ${isWait ? 'active-wait' : ''}" onclick="updateOrderStatus(${o.id}, '待大厨接单')">⏳ 待接单</button>
+              <button class="btn-sm btn-state ${isCook ? 'active-cook' : ''}" onclick="updateOrderStatus(${o.id}, '🔥 制作中')">👨‍🍳 制作中</button>
+              <button class="btn-sm btn-state ${isDone ? 'active-done' : ''}" onclick="updateOrderStatus(${o.id}, '✅ 已完成')">✅ 已完成</button>
               <button class="btn-sm btn-del" onclick="deleteOrder(${o.id})">删除</button>
             </div>
           </div>
@@ -1005,7 +1045,9 @@
     }
 
     async function updateOrderStatus(id, status) {
-      await db.from('orders').update({ status }).eq('id', id);
+      const { error } = await db.from('orders').update({ status }).eq('id', id);
+      if (error) return showToast("更新状态失败：" + error.message);
+      showToast(`已切换为：${status}`);
       loadOrders();
     }
 
@@ -1121,8 +1163,7 @@
       });
     }
 
-    /* ================= 悬浮互动桌宠 + 会员等级与向下换装逻辑 ================= */
-    // 绿 -> 蓝 -> 紫 -> 橙 -> 红（对应重命名后的大写 .PNG 文件）
+    /* ================= 悬浮互动桌宠 + 物理弹珠惯性碰撞 + 会员等级系统 ================= */
     const PET_LEVELS = [
       { level: 1, short: "翠叶", title: "Lv.1 翠叶见习宠", minOrders: 0,  color: "#10b981", img: "./images/pet_green.PNG" },
       { level: 2, short: "碧海", title: "Lv.2 碧海蔚蓝宠", minOrders: 3,  color: "#3b82f6", img: "./images/pet_blue.PNG" },
@@ -1133,11 +1174,18 @@
 
     const POKE_LINES = [
       "哎呀，别戳人家啦~ 💖",
+      "用力甩我出去，我能像玻璃弹珠一样弹来弹去哦！🔮",
       "长按我可以查看升级进度条哦！✨",
       "今天想吃点什么好吃的呀？🍽️",
       "大厨正在努力准备美味哦~ 👨‍🍳",
-      "贴贴！点餐记得选自己喜欢的口味呀 🧋",
-      "再多点几单我就能换更帅的皇冠啦！👑"
+      "贴贴！点餐记得选自己喜欢的口味呀 🧋"
+    ];
+
+    const BONK_LINES = [
+      "哎呀撞到屏幕边啦！💫",
+      "好弹！再来一发弹珠发射~ 🔮",
+      "晕乎乎转圈圈~ ✨",
+      "咚！弹回来啦！💖"
     ];
 
     let totalOrderCount = Number(localStorage.getItem("love_total_orders") || 0);
@@ -1163,7 +1211,6 @@
       localStorage.setItem("love_total_orders", count);
       maxUnlockedIdx = calcMaxUnlockedIdx(count);
 
-      // 首次初始化或升级时，自动穿上最高等级新形象
       if (equippedPetIdx === -1 || equippedPetIdx > maxUnlockedIdx || maxUnlockedIdx > prevMax) {
         equippedPetIdx = maxUnlockedIdx;
         localStorage.setItem("pet_equipped_idx", equippedPetIdx);
@@ -1174,7 +1221,6 @@
       petImg.src = PET_LEVELS[equippedPetIdx].img;
     }
 
-    // 向下换装：允许切换到 <= maxUnlockedIdx 的任意低等级模样，禁止切换到未解锁高等级
     function equipPetSkin(targetIdx) {
       if (targetIdx > maxUnlockedIdx) {
         return showToast(`🔒 累计满 ${PET_LEVELS[targetIdx].minOrders} 单才能解锁哦~`);
@@ -1238,7 +1284,7 @@
       petBubble.innerText = text;
       petBubble.classList.add("show");
       clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => petBubble.classList.remove("show"), 2400);
+      bubbleTimer = setTimeout(() => petBubble.classList.remove("show"), 2200);
     }
 
     function spawnHeart(x, y) {
@@ -1251,30 +1297,138 @@
       setTimeout(() => heart.remove(), 900);
     }
 
-    // 自由拖拽 + 轻戳互动 + 长按弹出进度条
+    function triggerBonkAnim(axis) {
+      const cls = axis === "x" ? "bonk-x" : "bonk-y";
+      petImg.classList.remove("bonk-x", "bonk-y");
+      void petImg.offsetWidth;
+      petImg.classList.add(cls);
+    }
+
+    /* ================= 玻璃弹珠物理引擎：甩出惯性 + 四边弹性碰撞 ================= */
+    const PET_SIZE = 90;
+    let petX = Math.max(12, window.innerWidth - PET_SIZE - 14);
+    let petY = Math.max(60, window.innerHeight - PET_SIZE - 84);
+    let velX = 0;
+    let velY = 0;
+    let spinAngle = 0;
+    let physicsRafId = null;
+
     let isDragging = false;
     let hasMoved = false;
     let longPressTriggered = false;
     let longPressTimer = null;
-    let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+    let grabOffsetX = 0;
+    let grabOffsetY = 0;
+    let moveHistory = [];
+
+    function renderPetPosition() {
+      petBox.style.transform = `translate3d(${petX}px, ${petY}px, 0) rotate(${spinAngle}deg)`;
+      const centerX = petX + PET_SIZE / 2;
+      if (centerX < 95) {
+        petBubble.style.left = "0";
+        petBubble.style.transform = petBubble.classList.contains("show") ? "translateX(0) translateY(0)" : "translateX(0) translateY(6px)";
+      } else if (centerX > window.innerWidth - 95) {
+        petBubble.style.left = "auto";
+        petBubble.style.right = "0";
+        petBubble.style.transform = petBubble.classList.contains("show") ? "translateX(0) translateY(0)" : "translateX(0) translateY(6px)";
+      } else {
+        petBubble.style.left = "50%";
+        petBubble.style.right = "auto";
+        petBubble.style.transform = petBubble.classList.contains("show") ? "translateX(-50%) translateY(0)" : "translateX(-50%) translateY(6px)";
+      }
+    }
+
+    function stopPhysicsLoop() {
+      if (physicsRafId) {
+        cancelAnimationFrame(physicsRafId);
+        physicsRafId = null;
+      }
+      petBox.classList.remove("flying");
+      spinAngle = 0;
+      renderPetPosition();
+    }
+
+    function startPhysicsLoop() {
+      if (physicsRafId) cancelAnimationFrame(physicsRafId);
+      petBox.classList.add("flying");
+      let lastTime = performance.now();
+      let bonkSpeechCooldown = 0;
+
+      function step(now) {
+        const dt = Math.min(32, now - lastTime) / 16.67;
+        lastTime = now;
+
+        petX += velX * dt;
+        petY += velY * dt;
+        spinAngle += velX * 0.45 * dt;
+
+        const friction = Math.pow(0.985, dt);
+        velX *= friction;
+        velY *= friction;
+
+        const maxX = window.innerWidth - PET_SIZE;
+        const maxY = window.innerHeight - PET_SIZE;
+        const restitution = 0.86;
+        let hitWall = false;
+
+        if (petX <= 0) {
+          petX = 0;
+          velX = Math.abs(velX) * restitution;
+          triggerBonkAnim("x");
+          hitWall = true;
+        } else if (petX >= maxX) {
+          petX = maxX;
+          velX = -Math.abs(velX) * restitution;
+          triggerBonkAnim("x");
+          hitWall = true;
+        }
+
+        if (petY <= 0) {
+          petY = 0;
+          velY = Math.abs(velY) * restitution;
+          triggerBonkAnim("y");
+          hitWall = true;
+        } else if (petY >= maxY) {
+          petY = maxY;
+          velY = -Math.abs(velY) * restitution;
+          triggerBonkAnim("y");
+          hitWall = true;
+        }
+
+        if (hitWall && now - bonkSpeechCooldown > 1400 && (Math.abs(velX) + Math.abs(velY) > 6)) {
+          bonkSpeechCooldown = now;
+          const line = BONK_LINES[Math.floor(Math.random() * BONK_LINES.length)];
+          showPetBubble(line);
+        }
+
+        renderPetPosition();
+
+        if (Math.hypot(velX, velY) < 0.35) {
+          velX = 0;
+          velY = 0;
+          stopPhysicsLoop();
+          return;
+        }
+
+        physicsRafId = requestAnimationFrame(step);
+      }
+
+      physicsRafId = requestAnimationFrame(step);
+    }
 
     function onPointerDown(e) {
       const pt = e.touches ? e.touches[0] : e;
+      stopPhysicsLoop();
+      velX = 0;
+      velY = 0;
       isDragging = true;
       hasMoved = false;
       longPressTriggered = false;
-      startX = pt.clientX;
-      startY = pt.clientY;
 
-      const rect = petBox.getBoundingClientRect();
-      origLeft = rect.left;
-      origTop = rect.top;
-      petBox.style.right = "auto";
-      petBox.style.bottom = "auto";
-      petBox.style.left = origLeft + "px";
-      petBox.style.top = origTop + "px";
+      grabOffsetX = pt.clientX - petX;
+      grabOffsetY = pt.clientY - petY;
+      moveHistory = [{ x: pt.clientX, y: pt.clientY, t: performance.now() }];
 
-      // 长按 480ms 触发等级进度条弹窗
       clearTimeout(longPressTimer);
       longPressTimer = setTimeout(() => {
         if (!hasMoved && isDragging) {
@@ -1287,17 +1441,25 @@
     function onPointerMove(e) {
       if (!isDragging) return;
       const pt = e.touches ? e.touches[0] : e;
-      const dx = pt.clientX - startX;
-      const dy = pt.clientY - startY;
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      const now = performance.now();
+      const first = moveHistory[0];
+
+      if (Math.abs(pt.clientX - first.x) > 6 || Math.abs(pt.clientY - first.y) > 6) {
         hasMoved = true;
         clearTimeout(longPressTimer);
-        const maxX = window.innerWidth - petBox.offsetWidth;
-        const maxY = window.innerHeight - petBox.offsetHeight;
-        const nextX = Math.max(0, Math.min(maxX, origLeft + dx));
-        const nextY = Math.max(0, Math.min(maxY, origTop + dy));
-        petBox.style.left = nextX + "px";
-        petBox.style.top = nextY + "px";
+      }
+
+      if (hasMoved) {
+        const maxX = window.innerWidth - PET_SIZE;
+        const maxY = window.innerHeight - PET_SIZE;
+        petX = Math.max(0, Math.min(maxX, pt.clientX - grabOffsetX));
+        petY = Math.max(0, Math.min(maxY, pt.clientY - grabOffsetY));
+        renderPetPosition();
+
+        moveHistory.push({ x: pt.clientX, y: pt.clientY, t: now });
+        while (moveHistory.length > 2 && now - moveHistory[0].t > 100) {
+          moveHistory.shift();
+        }
       }
     }
 
@@ -1306,19 +1468,41 @@
       isDragging = false;
       clearTimeout(longPressTimer);
 
-      // 如果既没拖动也没触发长按，则判定为“戳一戳”互动
-      if (!hasMoved && !longPressTriggered) {
+      if (hasMoved) {
+        const now = performance.now();
+        const recent = moveHistory.filter(p => now - p.t <= 120);
+        if (recent.length >= 2) {
+          const p1 = recent[0];
+          const p2 = recent[recent.length - 1];
+          const dt = Math.max(10, p2.t - p1.t);
+          const rawVx = ((p2.x - p1.x) / dt) * 18;
+          const rawVy = ((p2.y - p1.y) / dt) * 18;
+          const speed = Math.hypot(rawVx, rawVy);
+
+          if (speed > 3.2) {
+            const maxSpeed = 42;
+            const scale = speed > maxSpeed ? maxSpeed / speed : 1;
+            velX = rawVx * scale;
+            velY = rawVy * scale;
+            startPhysicsLoop();
+          }
+        }
+      } else if (!longPressTriggered) {
         petImg.classList.remove("poked");
         void petImg.offsetWidth;
         petImg.classList.add("poked");
 
         const line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
         showPetBubble(line);
-
-        const rect = petBox.getBoundingClientRect();
-        spawnHeart(rect.left + rect.width / 2, rect.top + 10);
+        spawnHeart(petX + PET_SIZE / 2, petY + 10);
       }
     }
+
+    window.addEventListener("resize", () => {
+      petX = Math.max(0, Math.min(window.innerWidth - PET_SIZE, petX));
+      petY = Math.max(0, Math.min(window.innerHeight - PET_SIZE, petY));
+      renderPetPosition();
+    });
 
     petBox.addEventListener("mousedown", onPointerDown);
     window.addEventListener("mousemove", onPointerMove);
@@ -1329,12 +1513,13 @@
     window.addEventListener("touchend", onPointerUp);
 
     setInterval(() => {
-      if (!petBubble.classList.contains("show") && Math.random() > 0.55) {
-        showPetBubble(`我是${PET_LEVELS[equippedPetIdx].title}，长按看进度~`);
+      if (!isDragging && !physicsRafId && !petBubble.classList.contains("show") && Math.random() > 0.55) {
+        showPetBubble(`我是${PET_LEVELS[equippedPetIdx].title}，甩我弹弹乐~`);
       }
     }, 13000);
 
-    // 初始化规格配置器、桌宠初始状态并自动登录
+    // 初始化位置、规格配置器、桌宠状态并自动登录
+    renderPetPosition();
     syncPetWithOrders(totalOrderCount);
     renderSpecBuilder();
     if (currentRoom) {
