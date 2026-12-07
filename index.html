@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>云端情侣点餐台 👩‍❤️‍👨</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2](https://unpkg.com/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #ff5e7e;
@@ -265,7 +265,7 @@
     async function loadMenus() {
       const { data, error } = await db.from('menus').select('*').eq('room_id', currentRoom).order('id', { ascending: true });
       if (error) {
-        showToast("连接云端失败，请检查网络");
+        alert("真实报错: " + (error.message || JSON.stringify(error)))
         return console.error(error);
       }
 
