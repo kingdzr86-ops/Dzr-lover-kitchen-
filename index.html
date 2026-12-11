@@ -22,7 +22,6 @@
       background: var(--bg);
       color: var(--text-main);
       height: 100vh;
-      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -54,60 +53,6 @@
     .btn-primary {
       width: 100%; padding: 13px; border: none; border-radius: 12px;
       background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
-    }
-
-    /* 管理员专属数据统计栏（置于红色导航栏正下方，防顶部状态栏遮挡） */
-    #adminStatsBar {
-      display: none;
-      background: linear-gradient(90deg, #1e1b4b, #312e81);
-      color: #fff;
-      padding: 8px 12px;
-      font-size: 12px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(30, 27, 75, 0.18);
-      z-index: 20;
-    }
-    .stats-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .stat-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(255,255,255,0.14);
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .online-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 6px #4ade80;
-      animation: pulseDot 1.6s infinite;
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
-    }
-    .stats-refresh-btn {
-      background: rgba(255,255,255,0.2);
-      border: none;
-      color: #fff;
-      padding: 4px 9px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      flex-shrink: 0;
     }
 
     /* 顶部栏 */
@@ -204,12 +149,10 @@
     .order-item-row { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid #fafafa; }
     .order-item-spec { font-size: 12px; color: var(--text-sub); }
     .order-note { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
-    .order-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
-    .btn-sm { padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-state { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
-    .btn-state.active-wait { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
-    .btn-state.active-cook { background: #dbeafe; color: #1d4ed8; border-color: #3b82f6; }
-    .btn-state.active-done { background: #dcfce7; color: #15803d; border-color: #22c55e; }
+    .order-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn-sm { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
     .btn-del { background: #fee2e2; color: #dc2626; }
 
     /* 通用弹窗 */
@@ -293,6 +236,7 @@
       pointer-events: none;
       transform-origin: center center;
     }
+    /* 飞驰弹跳中暂停呼吸摇摆，避免与撞墙挤压冲突 */
     #floatingPet.flying #floatingPetImg {
       animation: none;
     }
@@ -312,6 +256,7 @@
       70% { transform: scale(1.06, 0.94) translateY(-6px) rotate(8deg); }
       100% { transform: scale(1) translateY(0) rotate(0deg); }
     }
+    /* 撞击屏幕边缘时的玻璃弹珠 QQ 挤压回弹 */
     #floatingPetImg.bonk-x {
       animation: petBonkX 0.28s ease !important;
     }
@@ -514,16 +459,6 @@
     </div>
   </header>
 
-  <!-- 管理员专属统计栏（置于红色导航栏正下方，确保手机浏览器清晰可见） -->
-  <div id="adminStatsBar">
-    <div class="stats-group">
-      <span class="stat-pill"><span class="online-dot"></span>在线：<b id="statOnlineCount">1</b>人</span>
-      <span class="stat-pill">👥 累计：<b id="statTotalUsers">--</b>人</span>
-      <span class="stat-pill">🏠 厨房：<b id="statTotalRooms">--</b>个</span>
-    </div>
-    <button class="stats-refresh-btn" onclick="refreshAdminStats()">刷新</button>
-  </div>
-
   <!-- 1. 点餐视图 -->
   <div class="main-view active" id="viewMenu">
     <div class="cat-sidebar" id="catSidebar"></div>
@@ -650,12 +585,8 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxaGxhb3BjaG91aXBhb2ljdHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODY0MDYsImV4cCI6MjExMjE2MjQwNn0.Mmn2qOSFEd9jX0UeEbu4FEL8sH5-LhMCCp7gdzFYpUQ";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const ADMIN_SECRET_ROOM = "dzrpassword";
-    const STATS_SYSTEM_ROOM = "__SYS_ANALYTICS_V1__";
-
     let currentRoom = localStorage.getItem("love_room_id") || "";
     let currentRole = localStorage.getItem("love_role") || "customer";
-    let roomChannel = null;
     let menuList = [];
     let cart = [];
     let activeCat = "";
@@ -663,124 +594,6 @@
     let currentSpecDish = null;
     let currentSpecSelection = {};
     let builderGroups = [];
-
-    /* ================= 全网实时在线 + 累计访客统计（复用 menus 表 + Presence） ================= */
-    function getOrCreateVisitorId() {
-      let vid = localStorage.getItem("love_visitor_uuid");
-      if (!vid) {
-        vid = "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
-        localStorage.setItem("love_visitor_uuid", vid);
-      }
-      return vid;
-    }
-
-    const myVisitorId = getOrCreateVisitorId();
-    let globalOnlineCount = 1;
-
-    const globalPresenceChannel = db.channel("global-kitchen-online", {
-      config: { presence: { key: myVisitorId } }
-    });
-
-    globalPresenceChannel
-      .on("presence", { event: "sync" }, () => {
-        const state = globalPresenceChannel.presenceState();
-        globalOnlineCount = Object.keys(state).length || 1;
-        const el = document.getElementById("statOnlineCount");
-        if (el) el.innerText = globalOnlineCount;
-      })
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          await globalPresenceChannel.track({
-            visitor_id: myVisitorId,
-            online_at: new Date().toISOString()
-          });
-        }
-      });
-
-    async function trackUniqueVisitor() {
-      try {
-        const { data, error } = await db
-          .from("menus")
-          .select("*")
-          .eq("room_id", STATS_SYSTEM_ROOM)
-          .order("id", { ascending: true })
-          .limit(1);
-
-        if (error) return;
-
-        if (!data || data.length === 0) {
-          const initVisitors = [myVisitorId];
-          await db.from("menus").insert([{
-            room_id: STATS_SYSTEM_ROOM,
-            cat: "SYS",
-            name: "VISITOR_STATS",
-            emoji: "📊",
-            description: JSON.stringify({ visitors: initVisitors })
-          }]);
-          return;
-        }
-
-        const row = data[0];
-        let parsed = { visitors: [] };
-        try {
-          parsed = JSON.parse(row.description || "{}");
-          if (!Array.isArray(parsed.visitors)) parsed.visitors = [];
-        } catch (e) {
-          parsed = { visitors: [] };
-        }
-
-        if (!parsed.visitors.includes(myVisitorId)) {
-          parsed.visitors.push(myVisitorId);
-          await db
-            .from("menus")
-            .update({ description: JSON.stringify({ visitors: parsed.visitors }) })
-            .eq("id", row.id);
-        }
-      } catch (err) {
-        console.warn("stats track skip:", err);
-      }
-    }
-
-    async function refreshAdminStats() {
-      document.getElementById("statOnlineCount").innerText = globalOnlineCount;
-      try {
-        const [statsRes, roomsRes] = await Promise.all([
-          db.from("menus").select("description").eq("room_id", STATS_SYSTEM_ROOM).limit(1),
-          db.from("menus").select("room_id").neq("room_id", STATS_SYSTEM_ROOM)
-        ]);
-
-        let totalUsers = 1;
-        if (statsRes.data && statsRes.data.length > 0) {
-          try {
-            const obj = JSON.parse(statsRes.data[0].description || "{}");
-            if (Array.isArray(obj.visitors)) totalUsers = obj.visitors.length;
-          } catch (e) {}
-        }
-        document.getElementById("statTotalUsers").innerText = totalUsers;
-
-        if (roomsRes.data) {
-          const uniqueRooms = new Set(
-            roomsRes.data
-              .map(r => (r.room_id || "").trim().toLowerCase())
-              .filter(r => r && r !== ADMIN_SECRET_ROOM)
-          );
-          document.getElementById("statTotalRooms").innerText = uniqueRooms.size;
-        }
-      } catch (e) {
-        console.warn("admin stats error:", e);
-      }
-    }
-
-    function updateAdminBarVisibility() {
-      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
-      const bar = document.getElementById("adminStatsBar");
-      bar.style.display = isAdmin ? "flex" : "none";
-      if (isAdmin) {
-        refreshAdminStats();
-      }
-    }
-
-    trackUniqueVisitor();
 
     const SPEC_TEMPLATES = {
       food: [
@@ -843,10 +656,7 @@
 
     async function initApp() {
       document.getElementById("loginScreen").style.display = "none";
-      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
-      document.getElementById("headerTitle").innerText = isAdmin ? `👑 管理员监控台` : `🏠 ${currentRoom}`;
-      updateAdminBarVisibility();
-
+      document.getElementById("headerTitle").innerText = `🏠 ${currentRoom}`;
       if (currentRole === "chef") {
         switchTab("orders");
       } else {
@@ -858,10 +668,7 @@
     }
 
     function subscribeRealtime() {
-      if (roomChannel) {
-        db.removeChannel(roomChannel);
-      }
-      roomChannel = db.channel('room-sync-' + currentRoom)
+      db.channel('room-sync-' + currentRoom)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `room_id=eq.${currentRoom}` }, () => {
           loadMenus();
         })
@@ -1160,14 +967,11 @@
         count: item.count
       }));
 
-      if (note) {
-        items.push({ isNote: true, text: note });
-      }
-
       const { error } = await db.from('orders').insert([{
         room_id: currentRoom,
         items: items,
-        status: "待大厨接单"
+        note: note,
+        status: "待接单"
       }]);
 
       if (error) return showToast("下单失败：" + error.message);
@@ -1195,22 +999,12 @@
       }
 
       container.innerHTML = list.map(o => {
-        const st = o.status || "待大厨接单";
         let badgeClass = "status-pending";
-        if (st.includes("制作")) badgeClass = "status-cooking";
-        if (st.includes("完成")) badgeClass = "status-done";
-
-        const isWait = st.includes("待");
-        const isCook = st.includes("制作");
-        const isDone = st.includes("完成");
+        if (o.status === "制作中") badgeClass = "status-cooking";
+        if (o.status === "已完成") badgeClass = "status-done";
 
         const timeStr = new Date(o.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const rawItems = Array.isArray(o.items) ? o.items : [];
-        const dishEntries = rawItems.filter(i => !i.isNote);
-        const noteEntry = rawItems.find(i => i.isNote);
-        const finalNote = o.note || (noteEntry ? noteEntry.text : "");
-
-        const itemsHtml = dishEntries.map(i => `
+        const itemsHtml = (o.items || []).map(i => `
           <div class="order-item-row">
             <div>• <b>${i.name}</b> × ${i.count}</div>
             ${i.spec ? `<div class="order-item-spec">└ 规格：${i.spec}</div>` : ''}
@@ -1221,14 +1015,13 @@
           <div class="card">
             <div class="order-head">
               <span style="font-size:12px;color:#888;">🕒 ${timeStr}</span>
-              <span class="status-tag ${badgeClass}">${st}</span>
+              <span class="status-tag ${badgeClass}">${o.status}</span>
             </div>
             <div class="order-items">${itemsHtml}</div>
-            ${finalNote ? `<div class="order-note">💌 整单备注：${finalNote}</div>` : ''}
+            ${o.note ? `<div class="order-note">💌 整单备注：${o.note}</div>` : ''}
             <div class="order-actions">
-              <button class="btn-sm btn-state ${isWait ? 'active-wait' : ''}" onclick="updateOrderStatus(${o.id}, '待大厨接单')">⏳ 待接单</button>
-              <button class="btn-sm btn-state ${isCook ? 'active-cook' : ''}" onclick="updateOrderStatus(${o.id}, '🔥 制作中')">👨‍🍳 制作中</button>
-              <button class="btn-sm btn-state ${isDone ? 'active-done' : ''}" onclick="updateOrderStatus(${o.id}, '✅ 已完成')">✅ 已完成</button>
+              ${o.status === "待接单" ? `<button class="btn-sm btn-blue" onclick="updateOrderStatus(${o.id}, '制作中')">👨‍🍳 接单开火</button>` : ''}
+              ${o.status === "制作中" ? `<button class="btn-sm btn-green" onclick="updateOrderStatus(${o.id}, '已完成')">✅ 出餐完成</button>` : ''}
               <button class="btn-sm btn-del" onclick="deleteOrder(${o.id})">删除</button>
             </div>
           </div>
@@ -1237,9 +1030,7 @@
     }
 
     async function updateOrderStatus(id, status) {
-      const { error } = await db.from('orders').update({ status }).eq('id', id);
-      if (error) return showToast("更新状态失败：" + error.message);
-      showToast(`已切换为：${status}`);
+      await db.from('orders').update({ status }).eq('id', id);
       loadOrders();
     }
 
@@ -1511,10 +1302,11 @@
     let longPressTimer = null;
     let grabOffsetX = 0;
     let grabOffsetY = 0;
-    let moveHistory = [];
+    let moveHistory = []; // 记录最近几帧手指坐标与时间，用于精准计算松手瞬间的甩出速度
 
     function renderPetPosition() {
       petBox.style.transform = `translate3d(${petX}px, ${petY}px, 0) rotate(${spinAngle}deg)`;
+      // 防止气泡贴近屏幕左右边缘时被裁切
       const centerX = petX + PET_SIZE / 2;
       if (centerX < 95) {
         petBubble.style.left = "0";
@@ -1536,6 +1328,7 @@
         physicsRafId = null;
       }
       petBox.classList.remove("flying");
+      // 停稳后慢慢把旋转角度回正
       spinAngle = 0;
       renderPetPosition();
     }
@@ -1547,20 +1340,23 @@
       let bonkSpeechCooldown = 0;
 
       function step(now) {
-        const dt = Math.min(32, now - lastTime) / 16.67;
+        const dt = Math.min(32, now - lastTime) / 16.67; // 归一化到 60fps 帧步长
         lastTime = now;
 
         petX += velX * dt;
         petY += velY * dt;
+
+        // 随水平速度产生可爱的弹珠滚动旋转感
         spinAngle += velX * 0.45 * dt;
 
+        // 空气摩擦阻力（数值越接近 1 滑行越远）
         const friction = Math.pow(0.985, dt);
         velX *= friction;
         velY *= friction;
 
         const maxX = window.innerWidth - PET_SIZE;
         const maxY = window.innerHeight - PET_SIZE;
-        const restitution = 0.86;
+        const restitution = 0.86; // 玻璃弹珠高弹性恢复系数
         let hitWall = false;
 
         if (petX <= 0) {
@@ -1595,6 +1391,7 @@
 
         renderPetPosition();
 
+        // 当速度降到极低时平滑停下并恢复呼吸抖动
         if (Math.hypot(velX, velY) < 0.35) {
           velX = 0;
           velY = 0;
@@ -1610,7 +1407,7 @@
 
     function onPointerDown(e) {
       const pt = e.touches ? e.touches[0] : e;
-      stopPhysicsLoop();
+      stopPhysicsLoop(); // 手指按住瞬间立刻接管控制权
       velX = 0;
       velY = 0;
       isDragging = true;
@@ -1649,6 +1446,7 @@
         renderPetPosition();
 
         moveHistory.push({ x: pt.clientX, y: pt.clientY, t: now });
+        // 只保留最近 100ms 内的轨迹点用于计算甩出瞬时初速度
         while (moveHistory.length > 2 && now - moveHistory[0].t > 100) {
           moveHistory.shift();
         }
@@ -1662,11 +1460,13 @@
 
       if (hasMoved) {
         const now = performance.now();
+        // 过滤掉停顿过久的旧点，确保只有“甩出去”才触发惯性飞驰
         const recent = moveHistory.filter(p => now - p.t <= 120);
         if (recent.length >= 2) {
           const p1 = recent[0];
           const p2 = recent[recent.length - 1];
           const dt = Math.max(10, p2.t - p1.t);
+          // 换算成每帧像素速度，并给予适度弹珠放大系数与最大速度上限
           const rawVx = ((p2.x - p1.x) / dt) * 18;
           const rawVy = ((p2.y - p1.y) / dt) * 18;
           const speed = Math.hypot(rawVx, rawVy);
@@ -1680,6 +1480,7 @@
           }
         }
       } else if (!longPressTriggered) {
+        // 轻点戳一戳互动
         petImg.classList.remove("poked");
         void petImg.offsetWidth;
         petImg.classList.add("poked");
