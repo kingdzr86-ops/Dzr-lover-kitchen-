@@ -22,6 +22,7 @@
       background: var(--bg);
       color: var(--text-main);
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -55,32 +56,34 @@
       background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
     }
 
-    /* 管理员专属数据统计栏（仅输入 dzrpassword 时显示） */
+    /* 管理员专属数据统计栏（置于红色导航栏正下方，防顶部状态栏遮挡） */
     #adminStatsBar {
       display: none;
       background: linear-gradient(90deg, #1e1b4b, #312e81);
       color: #fff;
-      padding: 7px 14px;
+      padding: 8px 12px;
       font-size: 12px;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 2px 8px rgba(30, 27, 75, 0.18);
+      z-index: 20;
     }
     .stats-group {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .stat-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: rgba(255,255,255,0.12);
-      padding: 3px 9px;
+      background: rgba(255,255,255,0.14);
+      padding: 3px 8px;
       border-radius: 99px;
+      font-size: 11px;
       font-weight: 600;
     }
     .online-dot {
@@ -96,13 +99,15 @@
       50% { opacity: 0.45; transform: scale(0.8); }
     }
     .stats-refresh-btn {
-      background: rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.2);
       border: none;
       color: #fff;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 6px;
       font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* 顶部栏 */
@@ -496,16 +501,6 @@
     </div>
   </div>
 
-  <!-- 管理员专属统计栏（仅 room_id 为 dzrpassword 时显示） -->
-  <div id="adminStatsBar">
-    <div class="stats-group">
-      <span class="stat-pill"><span class="online-dot"></span>实时在线：<b id="statOnlineCount">1</b> 人</span>
-      <span class="stat-pill">👥 累计使用：<b id="statTotalUsers">--</b> 人</span>
-      <span class="stat-pill">🏠 活跃厨房：<b id="statTotalRooms">--</b> 个</span>
-    </div>
-    <button class="stats-refresh-btn" onclick="refreshAdminStats()">刷新</button>
-  </div>
-
   <!-- 顶部导航 -->
   <header>
     <div class="header-top">
@@ -518,6 +513,16 @@
       <div class="tab" id="tabManage" onclick="switchTab('manage')">⚙️ 菜单管理</div>
     </div>
   </header>
+
+  <!-- 管理员专属统计栏（置于红色导航栏正下方，确保手机浏览器清晰可见） -->
+  <div id="adminStatsBar">
+    <div class="stats-group">
+      <span class="stat-pill"><span class="online-dot"></span>在线：<b id="statOnlineCount">1</b>人</span>
+      <span class="stat-pill">👥 累计：<b id="statTotalUsers">--</b>人</span>
+      <span class="stat-pill">🏠 厨房：<b id="statTotalRooms">--</b>个</span>
+    </div>
+    <button class="stats-refresh-btn" onclick="refreshAdminStats()">刷新</button>
+  </div>
 
   <!-- 1. 点餐视图 -->
   <div class="main-view active" id="viewMenu">
@@ -672,7 +677,6 @@
     const myVisitorId = getOrCreateVisitorId();
     let globalOnlineCount = 1;
 
-    // 1. 建立全局实时在线心跳（所有打开网页的用户自动加入）
     const globalPresenceChannel = db.channel("global-kitchen-online", {
       config: { presence: { key: myVisitorId } }
     });
@@ -693,7 +697,6 @@
         }
       });
 
-    // 2. 静默上报累计独立使用人数（将独立 visitor_id 集合存在系统统计行中）
     async function trackUniqueVisitor() {
       try {
         const { data, error } = await db
@@ -738,7 +741,6 @@
       }
     }
 
-    // 3. 管理员模式下读取全网累计使用人数与活跃房间总数
     async function refreshAdminStats() {
       document.getElementById("statOnlineCount").innerText = globalOnlineCount;
       try {
@@ -778,7 +780,6 @@
       }
     }
 
-    // 页面加载即刻上报访客去重统计
     trackUniqueVisitor();
 
     const SPEC_TEMPLATES = {
