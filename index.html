@@ -55,6 +55,56 @@
       background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
     }
 
+    /* 管理员专属数据统计栏（仅输入 dzrpassword 时显示） */
+    #adminStatsBar {
+      display: none;
+      background: linear-gradient(90deg, #1e1b4b, #312e81);
+      color: #fff;
+      padding: 7px 14px;
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.12);
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .stats-refresh-btn {
+      background: rgba(255,255,255,0.18);
+      border: none;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
     /* 顶部栏 */
     header {
       background: linear-gradient(135deg, #ff5e7e, #ff859d);
@@ -446,6 +496,16 @@
     </div>
   </div>
 
+  <!-- 管理员专属统计栏（仅 room_id 为 dzrpassword 时显示） -->
+  <div id="adminStatsBar">
+    <div class="stats-group">
+      <span class="stat-pill"><span class="online-dot"></span>实时在线：<b id="statOnlineCount">1</b> 人</span>
+      <span class="stat-pill">👥 累计使用：<b id="statTotalUsers">--</b> 人</span>
+      <span class="stat-pill">🏠 活跃厨房：<b id="statTotalRooms">--</b> 个</span>
+    </div>
+    <button class="stats-refresh-btn" onclick="refreshAdminStats()">刷新</button>
+  </div>
+
   <!-- 顶部导航 -->
   <header>
     <div class="header-top">
@@ -585,8 +645,12 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxaGxhb3BjaG91aXBhb2ljdHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODY0MDYsImV4cCI6MjExMjE2MjQwNn0.Mmn2qOSFEd9jX0UeEbu4FEL8sH5-LhMCCp7gdzFYpUQ";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const ADMIN_SECRET_ROOM = "dzrpassword";
+    const STATS_SYSTEM_ROOM = "__SYS_ANALYTICS_V1__";
+
     let currentRoom = localStorage.getItem("love_room_id") || "";
     let currentRole = localStorage.getItem("love_role") || "customer";
+    let roomChannel = null;
     let menuList = [];
     let cart = [];
     let activeCat = "";
@@ -594,6 +658,128 @@
     let currentSpecDish = null;
     let currentSpecSelection = {};
     let builderGroups = [];
+
+    /* ================= 全网实时在线 + 累计访客统计（复用 menus 表 + Presence） ================= */
+    function getOrCreateVisitorId() {
+      let vid = localStorage.getItem("love_visitor_uuid");
+      if (!vid) {
+        vid = "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem("love_visitor_uuid", vid);
+      }
+      return vid;
+    }
+
+    const myVisitorId = getOrCreateVisitorId();
+    let globalOnlineCount = 1;
+
+    // 1. 建立全局实时在线心跳（所有打开网页的用户自动加入）
+    const globalPresenceChannel = db.channel("global-kitchen-online", {
+      config: { presence: { key: myVisitorId } }
+    });
+
+    globalPresenceChannel
+      .on("presence", { event: "sync" }, () => {
+        const state = globalPresenceChannel.presenceState();
+        globalOnlineCount = Object.keys(state).length || 1;
+        const el = document.getElementById("statOnlineCount");
+        if (el) el.innerText = globalOnlineCount;
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await globalPresenceChannel.track({
+            visitor_id: myVisitorId,
+            online_at: new Date().toISOString()
+          });
+        }
+      });
+
+    // 2. 静默上报累计独立使用人数（将独立 visitor_id 集合存在系统统计行中）
+    async function trackUniqueVisitor() {
+      try {
+        const { data, error } = await db
+          .from("menus")
+          .select("*")
+          .eq("room_id", STATS_SYSTEM_ROOM)
+          .order("id", { ascending: true })
+          .limit(1);
+
+        if (error) return;
+
+        if (!data || data.length === 0) {
+          const initVisitors = [myVisitorId];
+          await db.from("menus").insert([{
+            room_id: STATS_SYSTEM_ROOM,
+            cat: "SYS",
+            name: "VISITOR_STATS",
+            emoji: "📊",
+            description: JSON.stringify({ visitors: initVisitors })
+          }]);
+          return;
+        }
+
+        const row = data[0];
+        let parsed = { visitors: [] };
+        try {
+          parsed = JSON.parse(row.description || "{}");
+          if (!Array.isArray(parsed.visitors)) parsed.visitors = [];
+        } catch (e) {
+          parsed = { visitors: [] };
+        }
+
+        if (!parsed.visitors.includes(myVisitorId)) {
+          parsed.visitors.push(myVisitorId);
+          await db
+            .from("menus")
+            .update({ description: JSON.stringify({ visitors: parsed.visitors }) })
+            .eq("id", row.id);
+        }
+      } catch (err) {
+        console.warn("stats track skip:", err);
+      }
+    }
+
+    // 3. 管理员模式下读取全网累计使用人数与活跃房间总数
+    async function refreshAdminStats() {
+      document.getElementById("statOnlineCount").innerText = globalOnlineCount;
+      try {
+        const [statsRes, roomsRes] = await Promise.all([
+          db.from("menus").select("description").eq("room_id", STATS_SYSTEM_ROOM).limit(1),
+          db.from("menus").select("room_id").neq("room_id", STATS_SYSTEM_ROOM)
+        ]);
+
+        let totalUsers = 1;
+        if (statsRes.data && statsRes.data.length > 0) {
+          try {
+            const obj = JSON.parse(statsRes.data[0].description || "{}");
+            if (Array.isArray(obj.visitors)) totalUsers = obj.visitors.length;
+          } catch (e) {}
+        }
+        document.getElementById("statTotalUsers").innerText = totalUsers;
+
+        if (roomsRes.data) {
+          const uniqueRooms = new Set(
+            roomsRes.data
+              .map(r => (r.room_id || "").trim().toLowerCase())
+              .filter(r => r && r !== ADMIN_SECRET_ROOM)
+          );
+          document.getElementById("statTotalRooms").innerText = uniqueRooms.size;
+        }
+      } catch (e) {
+        console.warn("admin stats error:", e);
+      }
+    }
+
+    function updateAdminBarVisibility() {
+      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
+      const bar = document.getElementById("adminStatsBar");
+      bar.style.display = isAdmin ? "flex" : "none";
+      if (isAdmin) {
+        refreshAdminStats();
+      }
+    }
+
+    // 页面加载即刻上报访客去重统计
+    trackUniqueVisitor();
 
     const SPEC_TEMPLATES = {
       food: [
@@ -656,7 +842,10 @@
 
     async function initApp() {
       document.getElementById("loginScreen").style.display = "none";
-      document.getElementById("headerTitle").innerText = `🏠 ${currentRoom}`;
+      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
+      document.getElementById("headerTitle").innerText = isAdmin ? `👑 管理员监控台` : `🏠 ${currentRoom}`;
+      updateAdminBarVisibility();
+
       if (currentRole === "chef") {
         switchTab("orders");
       } else {
@@ -668,7 +857,10 @@
     }
 
     function subscribeRealtime() {
-      db.channel('room-sync-' + currentRoom)
+      if (roomChannel) {
+        db.removeChannel(roomChannel);
+      }
+      roomChannel = db.channel('room-sync-' + currentRoom)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `room_id=eq.${currentRoom}` }, () => {
           loadMenus();
         })
@@ -967,7 +1159,6 @@
         count: item.count
       }));
 
-      // 把整单备注也附带存进 items，兼容没有建 note 列的 orders 表
       if (note) {
         items.push({ isNote: true, text: note });
       }
