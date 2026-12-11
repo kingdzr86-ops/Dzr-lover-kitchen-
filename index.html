@@ -22,6 +22,7 @@
       background: var(--bg);
       color: var(--text-main);
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -53,6 +54,109 @@
     .btn-primary {
       width: 100%; padding: 13px; border: none; border-radius: 12px;
       background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+
+    /* 管理员专属数据统计栏（置于红色导航栏正下方） */
+    #adminStatsBar {
+      display: none;
+      background: linear-gradient(90deg, #1e1b4b, #312e81);
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(30, 27, 75, 0.18);
+      z-index: 20;
+    }
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.14);
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .stats-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .stats-refresh-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stats-loc-btn {
+      background: #f59e0b;
+      border: none;
+      color: #1e1b4b;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 访客定位记录列表样式 */
+    .loc-log-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .loc-log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .loc-room-tag {
+      background: #ffe4e6;
+      color: #e11d48;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .loc-addr-row {
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .loc-meta-row {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: 2px;
     }
 
     /* 顶部栏 */
@@ -149,10 +253,12 @@
     .order-item-row { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid #fafafa; }
     .order-item-spec { font-size: 12px; color: var(--text-sub); }
     .order-note { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
-    .order-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .btn-sm { padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-blue { background: #2563eb; color: #fff; }
-    .btn-green { background: #16a34a; color: #fff; }
+    .order-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    .btn-sm { padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-state { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+    .btn-state.active-wait { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+    .btn-state.active-cook { background: #dbeafe; color: #1d4ed8; border-color: #3b82f6; }
+    .btn-state.active-done { background: #dcfce7; color: #15803d; border-color: #22c55e; }
     .btn-del { background: #fee2e2; color: #dc2626; }
 
     /* 通用弹窗 */
@@ -236,7 +342,6 @@
       pointer-events: none;
       transform-origin: center center;
     }
-    /* 飞驰弹跳中暂停呼吸摇摆，避免与撞墙挤压冲突 */
     #floatingPet.flying #floatingPetImg {
       animation: none;
     }
@@ -256,7 +361,6 @@
       70% { transform: scale(1.06, 0.94) translateY(-6px) rotate(8deg); }
       100% { transform: scale(1) translateY(0) rotate(0deg); }
     }
-    /* 撞击屏幕边缘时的玻璃弹珠 QQ 挤压回弹 */
     #floatingPetImg.bonk-x {
       animation: petBonkX 0.28s ease !important;
     }
@@ -459,6 +563,19 @@
     </div>
   </header>
 
+  <!-- 管理员专属统计栏（置于红色导航栏正下方） -->
+  <div id="adminStatsBar">
+    <div class="stats-group">
+      <span class="stat-pill"><span class="online-dot"></span>在线：<b id="statOnlineCount">1</b>人</span>
+      <span class="stat-pill">👥 累计：<b id="statTotalUsers">--</b>人</span>
+      <span class="stat-pill">🏠 厨房：<b id="statTotalRooms">--</b>个</span>
+    </div>
+    <div class="stats-actions">
+      <button class="stats-loc-btn" onclick="openAdminLocationModal()">📍 定位记录</button>
+      <button class="stats-refresh-btn" onclick="refreshAdminStats()">刷新</button>
+    </div>
+  </div>
+
   <!-- 1. 点餐视图 -->
   <div class="main-view active" id="viewMenu">
     <div class="cat-sidebar" id="catSidebar"></div>
@@ -506,6 +623,21 @@
         <button class="btn-primary" style="padding:10px;" onclick="addDish()">保存到云端菜单</button>
       </div>
       <div id="manageDishList"></div>
+    </div>
+  </div>
+
+  <!-- 管理员专属：访客定位与暗号记录弹窗 -->
+  <div class="modal-mask" id="adminLocationModal" onclick="if(event.target===this) closeAdminLocationModal()">
+    <div class="modal-dialog">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:700;font-size:16px;">📍 访客暗号与定位地址记录</span>
+        <span style="font-size:20px;color:#999;cursor:pointer;padding:0 4px;" onclick="closeAdminLocationModal()">✕</span>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:10px;">
+        每次用户进入厨房时自动记录其暗号、定位地址与时间（倒序排列最新 50 条）
+      </div>
+      <div id="adminLocationList" style="flex:1;overflow-y:auto;margin-bottom:10px;"></div>
+      <button class="btn-primary" style="padding:10px;background:#312e81;" onclick="refreshAdminStats(true)">🔄 立即刷新定位记录</button>
     </div>
   </div>
 
@@ -585,8 +717,12 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxaGxhb3BjaG91aXBhb2ljdHBvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODY0MDYsImV4cCI6MjExMjE2MjQwNn0.Mmn2qOSFEd9jX0UeEbu4FEL8sH5-LhMCCp7gdzFYpUQ";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const ADMIN_SECRET_ROOM = "dzrpassword";
+    const STATS_SYSTEM_ROOM = "__SYS_ANALYTICS_V1__";
+
     let currentRoom = localStorage.getItem("love_room_id") || "";
     let currentRole = localStorage.getItem("love_role") || "customer";
+    let roomChannel = null;
     let menuList = [];
     let cart = [];
     let activeCat = "";
@@ -594,6 +730,246 @@
     let currentSpecDish = null;
     let currentSpecSelection = {};
     let builderGroups = [];
+
+    let cachedLocationLogs = [];
+
+    /* ================= 全网实时在线 + 累计访客 + 定位地址统计 ================= */
+    function getOrCreateVisitorId() {
+      let vid = localStorage.getItem("love_visitor_uuid");
+      if (!vid) {
+        vid = "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem("love_visitor_uuid", vid);
+      }
+      return vid;
+    }
+
+    const myVisitorId = getOrCreateVisitorId();
+    let globalOnlineCount = 1;
+
+    const globalPresenceChannel = db.channel("global-kitchen-online", {
+      config: { presence: { key: myVisitorId } }
+    });
+
+    globalPresenceChannel
+      .on("presence", { event: "sync" }, () => {
+        const state = globalPresenceChannel.presenceState();
+        globalOnlineCount = Object.keys(state).length || 1;
+        const el = document.getElementById("statOnlineCount");
+        if (el) el.innerText = globalOnlineCount;
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await globalPresenceChannel.track({
+            visitor_id: myVisitorId,
+            online_at: new Date().toISOString()
+          });
+        }
+      });
+
+    // 获取用户的地理定位信息（优先尝试静默 IP 城市级定位 + 若已授权则附加精确经纬度）
+    async function resolveUserLocationInfo() {
+      let ipAddr = "未知IP";
+      let cityText = "未知地区";
+      let gpsText = "";
+
+      // 1. 静默获取 IP 与省市运营商（不弹窗打扰用户）
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch("https://ipapi.co/json/", { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const info = await res.json();
+          ipAddr = info.ip || ipAddr;
+          const parts = [info.country_name, info.region, info.city].filter(Boolean);
+          if (parts.length > 0) cityText = parts.join(" · ");
+        }
+      } catch (e) {
+        try {
+          const res2 = await fetch("https://api.ip.sb/geoip");
+          if (res2.ok) {
+            const info2 = await res2.json();
+            ipAddr = info2.ip || ipAddr;
+            const parts2 = [info2.country, info2.region, info2.city].filter(Boolean);
+            if (parts2.length > 0) cityText = parts2.join(" · ");
+          }
+        } catch (e2) {}
+      }
+
+      // 2. 检测浏览器是否已授权定位，若已授权则顺带采集精确坐标并逆地理编码
+      try {
+        if ("geolocation" in navigator && navigator.permissions) {
+          const perm = await navigator.permissions.query({ name: "geolocation" });
+          if (perm.state === "granted") {
+            const pos = await new Promise((resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 3000 });
+            });
+            const lat = pos.coords.latitude.toFixed(5);
+            const lon = pos.coords.longitude.toFixed(5);
+            gpsText = ` (${lat}, ${lon})`;
+            try {
+              const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=zh-CN`);
+              if (rev.ok) {
+                const revData = await rev.json();
+                if (revData.display_name) {
+                  cityText = revData.display_name.split(",").slice(0, 3).reverse().join("");
+                }
+              }
+            } catch (e3) {}
+          }
+        }
+      } catch (e) {}
+
+      return {
+        address: cityText + gpsText,
+        ip: ipAddr
+      };
+    }
+
+    // 上报访客去重统计 + 写入进入暗号与定位记录
+    async function trackVisitorAndLocation(enteredRoom, enteredRole) {
+      try {
+        const loc = enteredRoom ? await resolveUserLocationInfo() : { address: "", ip: "" };
+
+        const { data, error } = await db
+          .from("menus")
+          .select("*")
+          .eq("room_id", STATS_SYSTEM_ROOM)
+          .order("id", { ascending: true })
+          .limit(1);
+
+        if (error) return;
+
+        let payload = { visitors: [], logs: [] };
+        let existingRowId = null;
+
+        if (data && data.length > 0) {
+          existingRowId = data[0].id;
+          try {
+            const parsed = JSON.parse(data[0].description || "{}");
+            if (Array.isArray(parsed.visitors)) payload.visitors = parsed.visitors;
+            if (Array.isArray(parsed.logs)) payload.logs = parsed.logs;
+          } catch (e) {}
+        }
+
+        let changed = false;
+        if (!payload.visitors.includes(myVisitorId)) {
+          payload.visitors.push(myVisitorId);
+          changed = true;
+        }
+
+        // 当用户输入了暗号进入厨房时，记录一条带时间、暗号、身份和定位地址的日志
+        if (enteredRoom && enteredRoom.trim().toLowerCase() !== ADMIN_SECRET_ROOM) {
+          const nowStr = new Date().toLocaleString("zh-CN", {
+            month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+          payload.logs.unshift({
+            vid: myVisitorId.slice(-6),
+            room: enteredRoom,
+            role: enteredRole === "chef" ? "👨‍🍳 大厨" : "😋 宝贝",
+            address: loc.address || "未知定位",
+            ip: loc.ip || "",
+            time: nowStr
+          });
+          if (payload.logs.length > 60) {
+            payload.logs = payload.logs.slice(0, 60);
+          }
+          changed = true;
+        }
+
+        if (!existingRowId) {
+          await db.from("menus").insert([{
+            room_id: STATS_SYSTEM_ROOM,
+            cat: "SYS",
+            name: "VISITOR_STATS",
+            emoji: "📊",
+            description: JSON.stringify(payload)
+          }]);
+        } else if (changed) {
+          await db
+            .from("menus")
+            .update({ description: JSON.stringify(payload) })
+            .eq("id", existingRowId);
+        }
+      } catch (err) {
+        console.warn("stats track skip:", err);
+      }
+    }
+
+    async function refreshAdminStats(showTip) {
+      document.getElementById("statOnlineCount").innerText = globalOnlineCount;
+      try {
+        const [statsRes, roomsRes] = await Promise.all([
+          db.from("menus").select("description").eq("room_id", STATS_SYSTEM_ROOM).limit(1),
+          db.from("menus").select("room_id").neq("room_id", STATS_SYSTEM_ROOM)
+        ]);
+
+        let totalUsers = 1;
+        cachedLocationLogs = [];
+        if (statsRes.data && statsRes.data.length > 0) {
+          try {
+            const obj = JSON.parse(statsRes.data[0].description || "{}");
+            if (Array.isArray(obj.visitors)) totalUsers = obj.visitors.length;
+            if (Array.isArray(obj.logs)) cachedLocationLogs = obj.logs;
+          } catch (e) {}
+        }
+        document.getElementById("statTotalUsers").innerText = totalUsers;
+
+        if (roomsRes.data) {
+          const uniqueRooms = new Set(
+            roomsRes.data
+              .map(r => (r.room_id || "").trim().toLowerCase())
+              .filter(r => r && r !== ADMIN_SECRET_ROOM)
+          );
+          document.getElementById("statTotalRooms").innerText = uniqueRooms.size;
+        }
+
+        renderAdminLocationList();
+        if (showTip) showToast("✅ 已同步最新在线与定位数据");
+      } catch (e) {
+        console.warn("admin stats error:", e);
+      }
+    }
+
+    function renderAdminLocationList() {
+      const box = document.getElementById("adminLocationList");
+      if (!box) return;
+      if (cachedLocationLogs.length === 0) {
+        box.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:30px 10px;font-size:13px;">暂无暗号登录定位记录，当有用户输入暗号进入厨房后会自动出现在这里~</div>`;
+        return;
+      }
+      box.innerHTML = cachedLocationLogs.map(item => `
+        <div class="loc-log-item">
+          <div class="loc-log-top">
+            <span><span class="loc-room-tag">🔑 暗号：${item.room}</span> · ${item.role}</span>
+            <span style="font-size:11px;color:#64748b;font-weight:normal;">${item.time}</span>
+          </div>
+          <div class="loc-addr-row">📍 定位：${item.address}</div>
+          <div class="loc-meta-row">设备尾号：#${item.vid} ${item.ip ? `· IP：${item.ip}` : ''}</div>
+        </div>
+      `).join("");
+    }
+
+    function openAdminLocationModal() {
+      refreshAdminStats(false);
+      document.getElementById("adminLocationModal").style.display = "flex";
+    }
+
+    function closeAdminLocationModal() {
+      document.getElementById("adminLocationModal").style.display = "none";
+    }
+
+    function updateAdminBarVisibility() {
+      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
+      const bar = document.getElementById("adminStatsBar");
+      bar.style.display = isAdmin ? "flex" : "none";
+      if (isAdmin) {
+        refreshAdminStats(false);
+      }
+    }
+
+    // 页面首次打开先静默登记访客去重
+    trackVisitorAndLocation("", "");
 
     const SPEC_TEMPLATES = {
       food: [
@@ -647,6 +1023,9 @@
       currentRoom = val;
       localStorage.setItem("love_room_id", currentRoom);
       localStorage.setItem("love_role", currentRole);
+
+      // 静默上报本次输入的暗号与定位地址
+      trackVisitorAndLocation(currentRoom, currentRole);
       initApp();
     }
 
@@ -656,7 +1035,10 @@
 
     async function initApp() {
       document.getElementById("loginScreen").style.display = "none";
-      document.getElementById("headerTitle").innerText = `🏠 ${currentRoom}`;
+      const isAdmin = currentRoom.trim().toLowerCase() === ADMIN_SECRET_ROOM;
+      document.getElementById("headerTitle").innerText = isAdmin ? `👑 管理员监控台` : `🏠 ${currentRoom}`;
+      updateAdminBarVisibility();
+
       if (currentRole === "chef") {
         switchTab("orders");
       } else {
@@ -668,7 +1050,10 @@
     }
 
     function subscribeRealtime() {
-      db.channel('room-sync-' + currentRoom)
+      if (roomChannel) {
+        db.removeChannel(roomChannel);
+      }
+      roomChannel = db.channel('room-sync-' + currentRoom)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `room_id=eq.${currentRoom}` }, () => {
           loadMenus();
         })
@@ -967,11 +1352,14 @@
         count: item.count
       }));
 
+      if (note) {
+        items.push({ isNote: true, text: note });
+      }
+
       const { error } = await db.from('orders').insert([{
         room_id: currentRoom,
         items: items,
-        note: note,
-        status: "待接单"
+        status: "待大厨接单"
       }]);
 
       if (error) return showToast("下单失败：" + error.message);
@@ -999,12 +1387,22 @@
       }
 
       container.innerHTML = list.map(o => {
+        const st = o.status || "待大厨接单";
         let badgeClass = "status-pending";
-        if (o.status === "制作中") badgeClass = "status-cooking";
-        if (o.status === "已完成") badgeClass = "status-done";
+        if (st.includes("制作")) badgeClass = "status-cooking";
+        if (st.includes("完成")) badgeClass = "status-done";
+
+        const isWait = st.includes("待");
+        const isCook = st.includes("制作");
+        const isDone = st.includes("完成");
 
         const timeStr = new Date(o.created_at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const itemsHtml = (o.items || []).map(i => `
+        const rawItems = Array.isArray(o.items) ? o.items : [];
+        const dishEntries = rawItems.filter(i => !i.isNote);
+        const noteEntry = rawItems.find(i => i.isNote);
+        const finalNote = o.note || (noteEntry ? noteEntry.text : "");
+
+        const itemsHtml = dishEntries.map(i => `
           <div class="order-item-row">
             <div>• <b>${i.name}</b> × ${i.count}</div>
             ${i.spec ? `<div class="order-item-spec">└ 规格：${i.spec}</div>` : ''}
@@ -1015,13 +1413,14 @@
           <div class="card">
             <div class="order-head">
               <span style="font-size:12px;color:#888;">🕒 ${timeStr}</span>
-              <span class="status-tag ${badgeClass}">${o.status}</span>
+              <span class="status-tag ${badgeClass}">${st}</span>
             </div>
             <div class="order-items">${itemsHtml}</div>
-            ${o.note ? `<div class="order-note">💌 整单备注：${o.note}</div>` : ''}
+            ${finalNote ? `<div class="order-note">💌 整单备注：${finalNote}</div>` : ''}
             <div class="order-actions">
-              ${o.status === "待接单" ? `<button class="btn-sm btn-blue" onclick="updateOrderStatus(${o.id}, '制作中')">👨‍🍳 接单开火</button>` : ''}
-              ${o.status === "制作中" ? `<button class="btn-sm btn-green" onclick="updateOrderStatus(${o.id}, '已完成')">✅ 出餐完成</button>` : ''}
+              <button class="btn-sm btn-state ${isWait ? 'active-wait' : ''}" onclick="updateOrderStatus(${o.id}, '待大厨接单')">⏳ 待接单</button>
+              <button class="btn-sm btn-state ${isCook ? 'active-cook' : ''}" onclick="updateOrderStatus(${o.id}, '🔥 制作中')">👨‍🍳 制作中</button>
+              <button class="btn-sm btn-state ${isDone ? 'active-done' : ''}" onclick="updateOrderStatus(${o.id}, '✅ 已完成')">✅ 已完成</button>
               <button class="btn-sm btn-del" onclick="deleteOrder(${o.id})">删除</button>
             </div>
           </div>
@@ -1030,7 +1429,9 @@
     }
 
     async function updateOrderStatus(id, status) {
-      await db.from('orders').update({ status }).eq('id', id);
+      const { error } = await db.from('orders').update({ status }).eq('id', id);
+      if (error) return showToast("更新状态失败：" + error.message);
+      showToast(`已切换为：${status}`);
       loadOrders();
     }
 
@@ -1302,11 +1703,10 @@
     let longPressTimer = null;
     let grabOffsetX = 0;
     let grabOffsetY = 0;
-    let moveHistory = []; // 记录最近几帧手指坐标与时间，用于精准计算松手瞬间的甩出速度
+    let moveHistory = [];
 
     function renderPetPosition() {
       petBox.style.transform = `translate3d(${petX}px, ${petY}px, 0) rotate(${spinAngle}deg)`;
-      // 防止气泡贴近屏幕左右边缘时被裁切
       const centerX = petX + PET_SIZE / 2;
       if (centerX < 95) {
         petBubble.style.left = "0";
@@ -1328,7 +1728,6 @@
         physicsRafId = null;
       }
       petBox.classList.remove("flying");
-      // 停稳后慢慢把旋转角度回正
       spinAngle = 0;
       renderPetPosition();
     }
@@ -1340,23 +1739,20 @@
       let bonkSpeechCooldown = 0;
 
       function step(now) {
-        const dt = Math.min(32, now - lastTime) / 16.67; // 归一化到 60fps 帧步长
+        const dt = Math.min(32, now - lastTime) / 16.67;
         lastTime = now;
 
         petX += velX * dt;
         petY += velY * dt;
-
-        // 随水平速度产生可爱的弹珠滚动旋转感
         spinAngle += velX * 0.45 * dt;
 
-        // 空气摩擦阻力（数值越接近 1 滑行越远）
         const friction = Math.pow(0.985, dt);
         velX *= friction;
         velY *= friction;
 
         const maxX = window.innerWidth - PET_SIZE;
         const maxY = window.innerHeight - PET_SIZE;
-        const restitution = 0.86; // 玻璃弹珠高弹性恢复系数
+        const restitution = 0.86;
         let hitWall = false;
 
         if (petX <= 0) {
@@ -1391,7 +1787,6 @@
 
         renderPetPosition();
 
-        // 当速度降到极低时平滑停下并恢复呼吸抖动
         if (Math.hypot(velX, velY) < 0.35) {
           velX = 0;
           velY = 0;
@@ -1407,7 +1802,7 @@
 
     function onPointerDown(e) {
       const pt = e.touches ? e.touches[0] : e;
-      stopPhysicsLoop(); // 手指按住瞬间立刻接管控制权
+      stopPhysicsLoop();
       velX = 0;
       velY = 0;
       isDragging = true;
@@ -1446,7 +1841,6 @@
         renderPetPosition();
 
         moveHistory.push({ x: pt.clientX, y: pt.clientY, t: now });
-        // 只保留最近 100ms 内的轨迹点用于计算甩出瞬时初速度
         while (moveHistory.length > 2 && now - moveHistory[0].t > 100) {
           moveHistory.shift();
         }
@@ -1460,13 +1854,11 @@
 
       if (hasMoved) {
         const now = performance.now();
-        // 过滤掉停顿过久的旧点，确保只有“甩出去”才触发惯性飞驰
         const recent = moveHistory.filter(p => now - p.t <= 120);
         if (recent.length >= 2) {
           const p1 = recent[0];
           const p2 = recent[recent.length - 1];
           const dt = Math.max(10, p2.t - p1.t);
-          // 换算成每帧像素速度，并给予适度弹珠放大系数与最大速度上限
           const rawVx = ((p2.x - p1.x) / dt) * 18;
           const rawVy = ((p2.y - p1.y) / dt) * 18;
           const speed = Math.hypot(rawVx, rawVy);
@@ -1480,7 +1872,6 @@
           }
         }
       } else if (!longPressTriggered) {
-        // 轻点戳一戳互动
         petImg.classList.remove("poked");
         void petImg.offsetWidth;
         petImg.classList.add("poked");
